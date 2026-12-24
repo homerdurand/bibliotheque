@@ -1,0 +1,42 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma bibliothèque de notes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbfcfd;--ink:#17202e;--mut:#5d6878;--line:#dde2e9;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121620;--ink:#e8ecf4;--mut:#9aa5b8;--line:#2b3242;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Spectral,Georgia,serif}
+main{max-width:44rem;margin:auto;padding:2.5rem 1.2rem}h1{font-size:2.1rem;line-height:1.2;margin-bottom:.3rem}
+p,small{color:var(--mut)}input{font:inherit;width:100%;box-sizing:border-box;padding:.5rem .8rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+ul{list-style:none;padding:0}li a{display:block;margin:1rem 0;padding:.3rem 0 .3rem 1.1rem;border-left:.8rem solid var(--c);color:inherit;text-decoration:none}
+li b{font-size:1.25rem}li a:hover b,li a:focus-visible b{text-decoration:underline}li small{display:block}
+</style></head><body><main>
+<h1>Ma bibliothèque de notes</h1>
+<p>Notes et aide-mémoire sur mes lectures.</p>
+<input id="q" placeholder="Chercher un titre, un auteur, un thème" aria-label="Chercher">
+<ul id="liste"></ul>
+<p id="vide" hidden>Aucun livre ne correspond à cette recherche.</p>
+</main>
+<script>
+// Pour ajouter un livre : copier un bloc { ... }, le coller après une virgule et le modifier.
+const livres = [
+  {
+    titre: "La France au XIXe siècle",
+    auteurs: "Jean Garrigues et Philippe Lacombrade",
+    theme: "Histoire",
+    contenu: "Résumés, frise, familles, flashcards",
+    page: "france-xixe.html",
+    couleur: "#3d5a99"
+  }
+];
+const liste = document.getElementById("liste");
+livres.forEach(l => {
+  const li = document.createElement("li");
+  li.innerHTML = `<a href="${l.page}" style="--c:${l.couleur}"><b>${l.titre}</b><small>${l.auteurs}</small><small>${l.theme} : ${l.contenu}</small></a>`;
+  liste.append(li);
+});
+document.getElementById("q").oninput = e => {
+  const v = e.target.value.toLowerCase();
+  [...liste.children].forEach(li => li.hidden = !li.textContent.toLowerCase().includes(v));
+  document.getElementById("vide").hidden = [...liste.children].some(li => !li.hidden);
+};
+</script></body></html>
