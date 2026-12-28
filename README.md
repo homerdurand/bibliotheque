@@ -1,21 +1,10 @@
-# Ma bibliothèque de notes
+# My Library
 
-- `index.html` : page d'accueil avec la liste des livres
-- `france-xixe.html` : La France au XIXe siècle
+Upload the contents of this folder to a NEW repository, then enable GitHub Pages (Settings > Pages > main / root).
 
-- `piketty.html` : Le capital au XXIe siècle
+Before uploading: open index.html on your computer, log in with the temporary password, go to Settings > Change password, and replace key.js with the downloaded file.
 
-- `villerme.html` : Villermé, l’état des ouvriers
-
-- `marx.html` : Marx, Le Capital (Livre I)
-
-- `algerie.html` : Histoire de l’Algérie à la période coloniale
-
-- `israel-palestine.html` : Pappé, Israël-Palestine
-
-## Ajouter un livre
-1. Déposer la page du livre (ex. `mon-livre.html`) à côté de `index.html`.
-2. Dans `index.html`, ajouter un bloc dans la liste `livres` avec `page: "mon-livre.html"`.
-
-## Mise en ligne
-Settings > Pages > Deploy from a branch > `main` / `(root)`.
+- Book summaries, notes and flashcards are encrypted. The app code is not.
+- Anyone can download the encrypted files and try to guess the password, so use a long passphrase.
+- Do not commit ebook files. Add them inside the app; they stay on your device.
+- Progress and notes are stored per browser. Use Settings > Export backup to move them.
