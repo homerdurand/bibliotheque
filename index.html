@@ -45,6 +45,11 @@ h1,h2,h3{font-weight:400}h2{font-size:1.25rem;margin:2.2rem 0 .4rem}h3{font:.72r
 .rd-top{top:0;display:flex;gap:.3rem;align-items:center}.rd-top span{flex:1;font:600 .95rem Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rd-top button{border:0;background:none;padding:.45rem .55rem}
 .rd-bot{bottom:0;text-align:center}.rd-bot input{width:100%;border:0;padding:0;accent-color:var(--a)}.rd-bot small{display:block}
 .rd.hide .rd-top,.rd.hide .rd-bot{display:none}.rd-fab{position:absolute;right:.8rem;bottom:2rem;z-index:2;opacity:.85}.rd-fab[hidden]{display:none}
+.rd-menu{position:absolute;left:.5rem;right:.5rem;bottom:4.2rem;z-index:5;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:.6rem;box-shadow:0 6px 24px #0004}.rd-menu div{display:flex;flex-wrap:wrap;gap:.35rem}.rd-menu .sw{width:2.1rem;height:2.1rem;border-radius:50%}.rd-menu textarea{min-height:5rem;margin:.4rem 0}.rd-menu blockquote{margin:0;font-size:.85rem}.rd-menu[hidden],.rd-zoom[hidden]{display:none}
+.rd-zoom{position:absolute;inset:0;z-index:6;overflow:auto;background:#000e}.rd-zoom img{width:100%;display:block}.rd-zoom button{position:fixed;top:.6rem;right:.6rem}
+.pg-wrap{position:relative;margin:0 auto}.tint{position:absolute;inset:0;mix-blend-mode:multiply;pointer-events:none}.textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;text-align:initial}.textLayer span,.textLayer br{position:absolute;color:transparent;white-space:pre;transform-origin:0 0;cursor:text}.textLayer ::selection{background:#7a5a3a55}
+.mk{position:absolute;pointer-events:none}.mk.hl{background:var(--hl);mix-blend-mode:multiply;opacity:.65}.mk.ul{border-bottom:2px solid var(--hl)}
+.rd-sheet label{display:flex;gap:.4rem;align-items:center}.rd-sheet input[type=color]{padding:0;width:2.6rem;height:2rem}
 .rd-sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;z-index:4;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0004;padding:.5rem 1rem 1.5rem}
 .rd-sheet>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}.rd-sheet div{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}.rd-sheet .on{background:var(--a);color:var(--bg)}.rd-sheet[hidden],.rd-tap[hidden]{display:none}
 </style></head><body>
@@ -83,8 +88,8 @@ function download(name,blob){const a=document.createElement("a");a.href=URL.crea
 function md(t){const inl=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/\[\[([^\]]+)\]\]/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
 let h="",ul=0;for(const l of t.replace(/^---[\s\S]*?---\n/,"").split("\n")){const li=l.match(/^\s*[-*] (.*)/);if(li){if(!ul){h+="<ul>";ul=1}h+="<li>"+inl(li[1])+"</li>";continue}if(ul){h+="</ul>";ul=0}const hd=l.match(/^(#{1,6}) (.*)/);if(hd)h+=`<h${hd[1].length}>${inl(hd[2])}</h${hd[1].length}>`;else if(l.startsWith(">"))h+="<blockquote>"+inl(l.slice(1))+"</blockquote>";else if(l.trim())h+="<p>"+inl(l)+"</p>"}return h+(ul?"</ul>":"")}
 const fname=b=>b.title.replace(/[\\/:*?"<>|]/g,"").slice(0,80)+".md";
-const mdFile=b=>{const s=st(b.id);return`---\ntitle: ${JSON.stringify(b.title)}\nauthor: ${JSON.stringify(b.author)}\ntheme: ${JSON.stringify(b.theme)}\nstatus: ${s.status}\nprogress: ${pct(b)}\ntags: [book]\n---\n${s.notes}`};
-const stripFM=t=>t.replace(/\r/g,"").replace(/^---\n[\s\S]*?\n---\n/,"");
+const mdFile=b=>{const s=st(b.id);return`---\ntitle: ${JSON.stringify(b.title)}\nauthor: ${JSON.stringify(b.author)}\ntheme: ${JSON.stringify(b.theme)}\nstatus: ${s.status}\nprogress: ${pct(b)}\ntags: [book]\n---\n${s.notes}${(s.hl||[]).length?"\n\n<!-- highlights -->\n## Highlights\n"+s.hl.map(a=>`> ${a.q}\n${a.note?a.note+"\n":""}`).join("\n"):""}`};
+const stripFM=t=>t.replace(/\r/g,"").replace(/^---\n[\s\S]*?\n---\n/,"").split("\n\n<!-- highlights -->")[0];
 const vault=async()=>window.showDirectoryPicker?await getF("vault"):null;
 async function toVault(b){const d=await vault();if(!d)return false;if(await d.requestPermission({mode:"readwrite"})!="granted")return false;const w=await(await d.getFileHandle(fname(b),{create:true})).createWritable();await w.write(mdFile(b));await w.close();return true}
 /* ---------- views ---------- */
