@@ -1,169 +1,28 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>My Library</title>
-<style>
-:root{--bg:#f5f1e8;--card:#fbf9f3;--ink:#2e2a23;--mut:#746b5c;--line:#e0d7c5;--a:#7a5a3a;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#1a1714;--card:#221e1a;--ink:#e9e2d4;--mut:#a89d8b;--line:#393229;--a:#c6a077;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-h1,h2,h3,.ti{font-family:Georgia,serif;line-height:1.25}a{color:var(--a)}
-header{display:flex;gap:1rem;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--line);flex-wrap:wrap}header b{font:600 1.2rem Georgia,serif;margin-right:auto}header a{text-decoration:none}
-main{max-width:62rem;margin:auto;padding:1rem 1rem 4rem}
-input,select,textarea,button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.5rem .8rem}
-button,.btn{cursor:pointer;text-decoration:none;display:inline-block}.pri{background:var(--a);border-color:var(--a);color:var(--bg)}
-.search{width:100%;font-size:1.1rem;padding:.8rem 1rem}.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.7rem 0}
-.chip.on{background:var(--a);color:var(--bg)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:1rem}
-.book{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:8px;padding:.8rem;color:inherit;text-decoration:none;min-height:11rem}
-.book .ti{font-size:1.08rem}.book small{color:var(--mut)}.book .pg{margin-top:auto}
-.pg{height:.35rem;background:var(--line);border-radius:9px;overflow:hidden}.pg i{display:block;height:100%;background:var(--c,var(--a))}
-.hero{background:var(--card);border-left:.8rem solid var(--c);border-radius:10px;padding:1.2rem;margin:1rem 0}.hero .ti{font-size:1.6rem;margin:0}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin:1rem 0}summary{cursor:pointer;font-weight:600}
-label.ck{display:flex;gap:.6rem;align-items:flex-start;padding:.2rem 0}textarea{width:100%;min-height:16rem;font-family:ui-monospace,monospace}
-#card{width:100%;min-height:15rem;font-size:1.2rem;white-space:pre-line;border-color:var(--a)}
-.bar{display:grid;grid-template-columns:9rem 1fr 4rem;gap:.6rem;align-items:center}.stat{font:600 2rem Georgia,serif}
-#view{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5}#view[hidden]{display:none}#view iframe{flex:1;border:0;width:100%;background:var(--bg)}
-#view .row{margin:0;padding:.4rem .8rem;border-bottom:1px solid var(--line)}#epub{flex:1;overflow:hidden;background:#fff}
-#login{max-width:22rem;margin:15vh auto;padding:1rem;display:grid;gap:.7rem}#err{color:#c0392b}#login[hidden]{display:none}
-
-/* finition */
-body{-webkit-font-smoothing:antialiased}main{max-width:44rem;padding-top:1.5rem}
-header{position:sticky;top:0;z-index:3;background:var(--bg);gap:1.1rem}header b{font-weight:400}header a{color:var(--mut);font-size:.9rem}header a:hover{color:var(--ink)}
-input,select,textarea,button,.btn{border-radius:4px;background:transparent}select option{background:var(--card)}button:hover,.btn:hover{border-color:var(--a)}.pri{background:var(--a)}
-.search{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:.7rem 0;font-size:1rem}
-.chip{border:0;padding:.2rem 0;margin-right:.8rem;color:var(--mut);border-bottom:2px solid transparent;border-radius:0}.chip.on{background:none;color:var(--ink);border-bottom-color:var(--a)}
-h1,h2,h3{font-weight:400}h2{font-size:1.25rem;margin:2.2rem 0 .4rem}h3{font:.72rem system-ui;text-transform:uppercase;letter-spacing:.12em;color:var(--mut);margin:1.2rem 0 .2rem}
-.grid{display:block}.book{display:grid;grid-template-columns:.5rem 1fr auto;gap:.9rem;align-items:baseline;padding:.75rem 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;min-height:0}
-.dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--c)}.book .ti{display:block;font-size:1.05rem}.book small{display:block}.book:hover .ti{color:var(--a)}
-#app .grid:has(.stat){display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:0 1rem}
-.hero,.panel{background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:1.1rem 0;margin:.8rem 0}
-.hero{border-top:2px solid var(--c,var(--a))}.hero .ti{font-size:1.5rem;font-weight:400}.pg{height:2px}
-#card{border-radius:4px;background:var(--card);border-color:var(--line)}
-#login{margin:18vh auto;text-align:center}#login input{text-align:center}#login label{justify-content:center;font-size:.9rem;color:var(--mut)}#login h1{font-weight:400}
-@media(max-width:30rem){header{gap:.75rem;padding:.8rem .9rem}header a{font-size:.82rem}header b{font-size:1rem}}
-/* lecteur */
-.rd{--pb:#fff;--pf:#111;position:absolute;inset:0;background:var(--pb);color:var(--pf);overflow:hidden;touch-action:manipulation}
-.rd-stage{position:absolute;inset:env(safe-area-inset-top,0) 0 calc(1.2rem + env(safe-area-inset-bottom,0px))}.rd-stage iframe{width:100%;height:100%;border:0;display:block}.rd-stage.pdf{overflow:auto;text-align:center}
-.rd-tap{position:absolute;inset:0;touch-action:none;z-index:1}.rd-load{text-align:center;margin-top:40vh}
-.rd-top,.rd-bot{position:absolute;left:0;right:0;z-index:3;background:var(--card);color:var(--ink);box-shadow:0 0 18px #0003;padding:.5rem .7rem}
-.rd-top{top:0;display:flex;gap:.3rem;align-items:center}.rd-top span{flex:1;font:600 .95rem Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rd-top button{border:0;background:none;padding:.45rem .55rem}
-.rd-bot{bottom:0;text-align:center}.rd-bot input{width:100%;border:0;padding:0;accent-color:var(--a)}.rd-bot small{display:block}
-.rd.hide .rd-top,.rd.hide .rd-bot{display:none}.rd-fab{position:absolute;right:.8rem;bottom:2rem;z-index:2;opacity:.85}.rd-fab[hidden]{display:none}
-.rd-menu{position:absolute;left:.5rem;right:.5rem;bottom:4.2rem;z-index:5;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:.6rem;box-shadow:0 6px 24px #0004}.rd-menu div{display:flex;flex-wrap:wrap;gap:.35rem}.rd-menu .sw{width:2.1rem;height:2.1rem;border-radius:50%}.rd-menu textarea{min-height:5rem;margin:.4rem 0}.rd-menu blockquote{margin:0;font-size:.85rem}.rd-menu[hidden],.rd-zoom[hidden]{display:none}
-.rd-zoom{position:absolute;inset:0;z-index:6;overflow:auto;background:#000e}.rd-zoom img{width:100%;display:block}.rd-zoom button{position:fixed;top:.6rem;right:.6rem}
-.pg-wrap{position:relative;margin:0 auto}.tint{position:absolute;inset:0;mix-blend-mode:multiply;pointer-events:none}.textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;text-align:initial}.textLayer span,.textLayer br{position:absolute;color:transparent;white-space:pre;transform-origin:0 0;cursor:text}.textLayer ::selection{background:#7a5a3a55}
-.mk{position:absolute;pointer-events:none}.mk.hl{background:var(--hl);mix-blend-mode:multiply;opacity:.65}.mk.ul{border-bottom:2px solid var(--hl)}
-.rd-sheet label{display:flex;gap:.4rem;align-items:center}.rd-sheet input[type=color]{padding:0;width:2.6rem;height:2rem}
-.rd-sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;z-index:4;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0004;padding:.5rem 1rem 1.5rem}
-.rd-sheet>button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}.rd-sheet div{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}.rd-sheet .on{background:var(--a);color:var(--bg)}.rd-sheet[hidden],.rd-tap[hidden]{display:none}
-</style></head><body>
-<form id="login"><h1>My Library</h1><input id="u" placeholder="Username" autocomplete="username" required><input id="p" type="password" placeholder="Password" autocomplete="current-password" required><label class="ck"><input type="checkbox" id="rem"> Keep me signed in on this device</label><button class="pri">Unlock</button><p id="err" role="alert"></p></form>
-<div id="app" hidden><header><b>My Library</b><a href="#home">Home</a><a href="#study">Flashcards</a><a href="#stats">Stats</a><a href="#settings">Settings</a></header><main></main></div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f5f1e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Library">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="stylesheet" href="styles.css">
+<title>My Library</title>
+</head>
+<body>
+<form id="login"><h1>My Library</h1><input id="u" placeholder="Username" autocomplete="username" required><input id="p" type="password" placeholder="Password" autocomplete="current-password" required><label class="ck"><input type="checkbox" id="rem"> Remember this device</label><button class="pri">Unlock</button><p id="err" role="alert"></p></form>
+<div id="app" hidden><header><b>My Library</b><a href="#library">Library</a><a href="#notes">Notes</a><a href="#study">Flashcards</a><a href="#stats">Stats</a><a href="#settings">Settings</a></header><main></main></div>
 <div id="view" hidden></div>
-<script src="vendor/jszip.min.js"></script><script src="reader.js"></script><script src="key.js"></script><script src="data.js"></script>
-<script>
-"use strict";
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const b64=b=>{let s="";new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-let K,RAW,LIB,S;window.PAGES={};
-/* ---------- encryption ---------- */
-async function kek(u,p,salt){const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(u.trim().toLowerCase()+"\n"+p),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
-const dec=async o=>new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:un(o.iv)},K,un(o.ct)));
-async function open_(raw){RAW=raw;K=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);LIB=JSON.parse(await dec(window.DATA));$("#login").hidden=true;$("#app").hidden=false;route()}
-$("#login").onsubmit=async e=>{e.preventDefault();$("#err").textContent="Checking…";try{const k=window.KEY,w=await kek($("#u").value,$("#p").value,un(k.salt));const raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:un(k.iv)},w,un(k.wrap)));($("#rem").checked?localStorage:sessionStorage).setItem("lib-k",b64(raw));await open_(raw)}catch(x){$("#err").textContent="Wrong username or password."}};
-/* ---------- state ---------- */
-try{S=JSON.parse(localStorage.getItem("lib-state"))}catch(e){}
-S=Object.assign({books:{},custom:[],log:[],reviews:{}},S||{});
-const save=()=>{try{localStorage.setItem("lib-state",JSON.stringify(S))}catch(e){alert("Could not save: browser storage is unavailable or full. Export a backup.")}};
-const books=()=>[...LIB.books,...S.custom];
-const st=id=>S.books[id]||=({status:"unread",parts:{},at:"",notes:"",opened:0});
-const B=id=>books().find(b=>b.id==id);
-const nParts=b=>b.parts.length-(b.gen>=0?1:0);
-const done=b=>Object.keys(st(b.id).parts).length;
-const pct=b=>st(b.id).status=="read"?100:nParts(b)?Math.round(100*done(b)/nParts(b)):0;
-const day=(t=Date.now())=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,10);
-/* ---------- files (stay on this device) ---------- */
-const db=()=>new Promise((ok,no)=>{const r=indexedDB.open("lib-files",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>ok(r.result);r.onerror=no});
-const idb=async(mode,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction("f",mode),r=fn(t.objectStore("f"));t.oncomplete=()=>ok(r.result);t.onerror=no})};
-const getF=k=>idb("readonly",s=>s.get(k)),setF=(k,v)=>idb("readwrite",s=>s.put(v,k)),delF=k=>idb("readwrite",s=>s.delete(k));
-function download(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-/* ---------- markdown and Obsidian ---------- */
-function md(t){const inl=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/\[\[([^\]]+)\]\]/g,"<u>$1</u>").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
-let h="",ul=0;for(const l of t.replace(/^---[\s\S]*?---\n/,"").split("\n")){const li=l.match(/^\s*[-*] (.*)/);if(li){if(!ul){h+="<ul>";ul=1}h+="<li>"+inl(li[1])+"</li>";continue}if(ul){h+="</ul>";ul=0}const hd=l.match(/^(#{1,6}) (.*)/);if(hd)h+=`<h${hd[1].length}>${inl(hd[2])}</h${hd[1].length}>`;else if(l.startsWith(">"))h+="<blockquote>"+inl(l.slice(1))+"</blockquote>";else if(l.trim())h+="<p>"+inl(l)+"</p>"}return h+(ul?"</ul>":"")}
-const fname=b=>b.title.replace(/[\\/:*?"<>|]/g,"").slice(0,80)+".md";
-const mdFile=b=>{const s=st(b.id);return`---\ntitle: ${JSON.stringify(b.title)}\nauthor: ${JSON.stringify(b.author)}\ntheme: ${JSON.stringify(b.theme)}\nstatus: ${s.status}\nprogress: ${pct(b)}\ntags: [book]\n---\n${s.notes}${(s.hl||[]).length?"\n\n<!-- highlights -->\n## Highlights\n"+s.hl.map(a=>`> ${a.q}\n${a.note?a.note+"\n":""}`).join("\n"):""}`};
-const stripFM=t=>t.replace(/\r/g,"").replace(/^---\n[\s\S]*?\n---\n/,"").split("\n\n<!-- highlights -->")[0];
-const vault=async()=>window.showDirectoryPicker?await getF("vault"):null;
-async function toVault(b){const d=await vault();if(!d)return false;if(await d.requestPermission({mode:"readwrite"})!="granted")return false;const w=await(await d.getFileHandle(fname(b),{create:true})).createWritable();await w.write(mdFile(b));await w.close();return true}
-/* ---------- views ---------- */
-let filter={q:"",theme:""};
-const tile=b=>{const x=st(b.id);return`<a class="book" href="#book/${b.id}" style="--c:${esc(b.color)}"><i class="dot"></i><span><span class="ti">${esc(b.title)}</span><small>${esc(b.author)}</small></span><small class="state">${x.status=="read"?"Finished":x.status=="reading"?pct(b)+"%":""}</small></a>`};
-function current(){const r=books().filter(b=>st(b.id).status=="reading").sort((a,b)=>st(b.id).opened-st(a.id).opened);if(!r.length)return`<div class="panel">No book in progress. Open a book and set it to <b>Reading</b>, or tick a chapter.</div>`;const b=r[0],next=b.parts.findIndex((p,i)=>i!=b.gen&&!st(b.id).parts[i]);
-return`<section class="hero" style="--c:${esc(b.color)}"><small>Continue reading</small><h2 class="ti">${esc(b.title)}</h2><p>${esc(b.author)}<br>${st(b.id).at?"You are at: <b>"+esc(st(b.id).at)+"</b>":next>=0?"Next: <b>"+esc(b.parts[next])+"</b>":""}</p><div class="pg"><i style="width:${pct(b)}%"></i></div><div class="row"><a class="btn pri" href="#book/${b.id}">Open (${pct(b)}%)</a></div></section>${r.length>1?`<div class="row">Also in progress: ${r.slice(1).map(x=>`<a class="btn" href="#book/${x.id}">${esc(x.title)} · ${pct(x)}%</a>`).join("")}</div>`:""}`}
-function shelves(){const q=filter.q.toLowerCase(),l=books().filter(b=>(!filter.theme||b.theme.split("/")[0]==filter.theme)&&(b.title+" "+b.author+" "+b.theme+" "+b.parts.join(" ")).toLowerCase().includes(q));const g={};l.forEach(b=>{const[t,u="General"]=b.theme.split("/");((g[t]||={})[u]||=[]).push(b)});
-return Object.keys(g).sort().map(t=>`<h2>${esc(t)}</h2>`+Object.keys(g[t]).sort().map(u=>`<h3>${esc(u)}</h3><div class="grid">${g[t][u].map(tile).join("")}</div>`).join("")).join("")||"<p>No book matches this search.</p>"}
-function home(){const th=[...new Set(books().map(b=>b.theme.split("/")[0]))].sort();
-$("main").innerHTML=current()+`<input class="search" id="q" type="search" placeholder="Search title, author, theme or chapter" value="${esc(filter.q)}" aria-label="Search"><div class="row">${["",...th].map(t=>`<button class="chip ${filter.theme==t?"on":""}" data-t="${esc(t)}">${esc(t||"All")}</button>`).join("")}<button class="pri" id="mk">Make flashcards</button></div><details class="panel" id="gen"><summary>Flashcard generator</summary><div></div></details><div id="sh">${shelves()}</div>
-<details class="panel"><summary>Add a book</summary><form id="add" class="row"><input name="title" placeholder="Title" required><input name="author" placeholder="Author" required><input name="theme" placeholder="Theme/Subtheme" required><textarea name="parts" placeholder="Chapters, one per line" style="min-height:6rem"></textarea><button class="pri">Add</button></form><small>Added books live on this device. Include them in your backups.</small></details>`;
-study($("#gen>div"));$("#mk").onclick=()=>{$("#gen").open=true;$("#gen").scrollIntoView()};$("#q").oninput=e=>{filter.q=e.target.value;$("#sh").innerHTML=shelves()};$$("[data-t]").forEach(x=>x.onclick=()=>{filter.theme=x.dataset.t;home()});
-$("#add").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),id="u"+Date.now();S.custom.push({id,title:f.get("title"),author:f.get("author"),theme:f.get("theme"),color:"#8a7a62",parts:f.get("parts").split("\n").map(x=>x.trim()).filter(Boolean),gen:-1,cards:[]});save();location.hash="book/"+id}}
-async function book(id){const b=B(id);if(!b)return home();const s=st(id);s.opened=Date.now();save();const f=await getF(id);
-$("main").innerHTML=`<p><a href="#home">← Library</a></p><section class="hero" style="--c:${esc(b.color)}"><h1 class="ti">${esc(b.title)}</h1><p>${esc(b.author)} · ${esc(b.theme)}</p><div class="pg"><i style="width:${pct(b)}%"></i></div>
-<div class="row"><select id="status" aria-label="Status">${[["unread","To read"],["reading","Reading"],["read","Finished"]].map(([v,t])=>`<option value="${v}" ${s.status==v?"selected":""}>${t}</option>`).join("")}</select><input id="at" placeholder="I’m at… (page, section)" value="${esc(s.at)}"></div>
-<div class="row">${b.page?`<a class="btn pri" href="#read/${id}">Summary and study notes</a>`:""}${b.cards.length?`<button id="bc">Flashcards for this book</button>`:""}</div></section>
-<div class="panel"><h2>Book file</h2>${f?`<p>${esc(f.name)}</p><div class="row"><a class="btn pri" href="#ebook/${id}">Read online</a><button id="dl">Download / open in another app</button><button id="rm">Remove</button></div>`:`<p>Add your EPUB or PDF. It is stored only in this browser and never uploaded.</p><input type="file" id="file" accept=".epub,.pdf">`}</div>
-${nParts(b)?`<div class="panel"><h2>Progress: ${done(b)} of ${nParts(b)}</h2>${b.parts.map((p,i)=>i==b.gen?"":`<label class="ck"><input type="checkbox" data-p="${i}" ${s.parts[i]?"checked":""}> ${esc(p)}</label>`).join("")}</div>`:""}
-<div class="panel"><h2>My notes</h2><textarea id="notes" placeholder="Markdown: # title, **bold**, - list, [[link]]">${esc(s.notes)}</textarea><div class="row"><button id="pv">Preview</button><button id="ex">Export .md</button><label class="btn">Import .md<input type="file" id="im" accept=".md,.txt" hidden></label><button id="ov" hidden>Save to Obsidian</button><button id="ol" hidden>Load from Obsidian</button><small id="msg" aria-live="polite">Saved automatically in this browser.</small></div><div id="prev"></div></div>`;
-$("#status").onchange=e=>{s.status=e.target.value;if(s.status=="read"){b.parts.forEach((p,i)=>{if(i!=b.gen&&!s.parts[i]){s.parts[i]=day();S.log.push({d:day(),b:id,p:i})}});s.finished=day()}save();book(id)};
-$("#at").onchange=e=>{s.at=e.target.value;if(s.at&&s.status=="unread")s.status="reading";save()};
-$$("[data-p]").forEach(c=>c.onchange=()=>{const i=+c.dataset.p;if(c.checked){s.parts[i]=day();S.log.push({d:day(),b:id,p:i});s.status=done(b)==nParts(b)?"read":"reading";if(s.status=="read")s.finished=day()}else{delete s.parts[i];S.log=S.log.filter(x=>!(x.b==id&&x.p==i));s.status="reading"}save();const y=scrollY;book(id).then(()=>scrollTo(0,y))});
-$("#bc")&&($("#bc").onclick=()=>session(b.cards.map(c=>[...c,b])));
-$("#file")&&($("#file").onchange=async e=>{const x=e.target.files[0];if(x){await setF(id,{name:x.name,blob:x});navigator.storage?.persist?.();book(id)}});
-$("#dl")&&($("#dl").onclick=()=>download(f.name,f.blob));$("#rm")&&($("#rm").onclick=async()=>{await delF(id);book(id)});
-const area=$("#notes");area.oninput=()=>{s.notes=area.value;save()};$("#pv").onclick=()=>{$("#prev").innerHTML=md(area.value)};
-$("#ex").onclick=()=>download(fname(b),new Blob([mdFile(b)],{type:"text/markdown"}));$("#im").onchange=async e=>{const t=stripFM(await e.target.files[0].text());s.notes=s.notes?s.notes+"\n\n"+t:t;save();book(id)};
-const d=await vault();if(d){$("#ov").hidden=$("#ol").hidden=false;$("#ov").onclick=async()=>{$("#msg").textContent=await toVault(b)?"Written to your Obsidian folder.":"Permission refused."};$("#ol").onclick=async()=>{try{if(await d.requestPermission({mode:"read"})!="granted")return;const t=stripFM(await(await(await d.getFileHandle(fname(b))).getFile()).text());if(!s.notes||confirm("Replace the notes here with the Obsidian version?")){s.notes=area.value=t;save()}}catch(e){$("#msg").textContent="No file for this book in the folder yet."}}}}
-/* ---------- viewer ---------- */
-let url;function close_(){const v=$("#view");v.hidden=true;v.innerHTML="";if(url)URL.revokeObjectURL(url);url=null}
-async function read(id,hash){const b=B(id);if(!b?.page)return home();st(id).opened=Date.now();save();
-if(!window.PAGES[id])await new Promise((ok,no)=>{const x=document.createElement("script");x.src="pages/"+id+".js";x.onload=ok;x.onerror=no;document.head.append(x)});
-close_();url=URL.createObjectURL(new Blob([await dec(window.PAGES[id])],{type:"text/html;charset=utf-8"}));const v=$("#view");v.hidden=false;v.innerHTML=`<div class="row"><a class="btn" href="#book/${id}">← ${esc(b.title)}</a></div><iframe title="Study notes"></iframe>`;v.querySelector("iframe").src=url+(hash||"")}
-addEventListener("message",e=>{const f=$("#view iframe");if(!f||e.source!==f.contentWindow||!e.data?.go)return;const{go,hash}=e.data;if(go=="home")location.hash="home";else if(B(go)){history.replaceState(null,"","#read/"+go);read(go,/^#[\w-]*$/.test(hash)?hash:"")}});
-async function ebook(id){const f=await getF(id);if(!f)return location.hash="book/"+id;close_();const v=$("#view");v.hidden=false;
-try{await Reader(v,f,st(id),B(id).title,()=>location.hash="book/"+id,save)}catch(e){console.error(e);v.innerHTML=`<div class="row"><a class="btn" href="#book/${id}">← Back</a></div><p style="padding:1rem">This file could not be opened (${esc(e.message||e)}). It may be damaged or protected by DRM. You can still download it from the book page.</p>`}}
-/* ---------- flashcards ---------- */
-function study(box){box=box instanceof Element?box:$("main");const l=books().filter(b=>b.cards.length).sort((a,b)=>a.theme.localeCompare(b.theme));
-box.innerHTML=`<div class="panel">${[["all","All books"],["read","Only what I’ve read"],["pick","Choose books and chapters"]].map(([v,t],i)=>`<label class="ck"><input type="radio" name="sc" value="${v}" ${i?"":"checked"}> ${t}</label>`).join("")}</div>
-<div id="tree" hidden>${l.map(b=>`<details class="panel"><summary><input type="checkbox" data-b="${b.id}" aria-label="Select all of ${esc(b.title)}"> ${esc(b.title)} <small>${esc(b.theme)}</small></summary>${b.parts.map((p,i)=>{const n=b.cards.filter(c=>c[2]==i).length;return n?`<label class="ck"><input type="checkbox" data-c="${b.id}:${i}"> ${esc(i==b.gen?"General and cross-chapter cards":p)} <small>(${n})</small></label>`:""}).join("")}</details>`).join("")}</div>
-<div class="row"><select id="num" aria-label="How many"><option value="20">20 cards</option><option value="50">50 cards</option><option value="9999">All cards</option></select><button class="pri" id="go">Start</button><b id="cnt" aria-live="polite"></b></div>`;
-const pool=()=>{const m=$("[name=sc]:checked").value,sel=new Set($$("[data-c]:checked").map(x=>x.dataset.c));return l.flatMap(b=>b.cards.filter(c=>m=="all"||(m=="pick"?sel.has(b.id+":"+c[2]):st(b.id).status=="read"||st(b.id).parts[c[2]])).map(c=>[...c,b]))};
-const upd=()=>{$("#tree").hidden=$("[name=sc]:checked").value!="pick";const n=pool().length;$("#cnt").textContent=n+" cards available";$("#go").disabled=!n};
-$$("[data-b]").forEach(x=>{x.onclick=e=>e.stopPropagation();x.onchange=()=>{$$(`[data-c^="${x.dataset.b}:"]`).forEach(c=>c.checked=x.checked);upd()}});$$("[name=sc],[data-c]").forEach(x=>x.onchange=upd);upd();
-$("#go").onclick=()=>{const p=pool();for(let i=p.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}session(p.slice(0,+$("#num").value))}}
-function session(q){q=q.slice();let back=false,known=0;const total=q.length;
-const show=()=>{if(!q.length){$("main").innerHTML=`<h1>Session complete</h1><p>${total} cards reviewed.</p><a class="btn pri" href="#home" >Back to library</a> <button id="ag">New session</button>`;$("#ag").onclick=study;return}const c=q[0],b=c[4];
-$("main").innerHTML=`<p><small>${esc(b.title)} · ${esc(b.parts[c[2]])} · ${q.length} left</small></p><button id="card">${esc(back?c[1]:c[0])}</button>${back&&c[3]?`<details class="panel"><summary>More detail</summary><p style="white-space:pre-line">${esc(c[3])}</p></details>`:""}<div class="row"><button id="no">Again</button><button id="ok" class="pri">I know it</button><button id="st">Stop</button></div>`;
-$("#card").onclick=()=>{back=!back;show()};$("#ok").onclick=()=>{q.shift();count()};$("#no").onclick=()=>{q.push(q.shift());count()};$("#st").onclick=study};
-const count=()=>{S.reviews[day()]=(S.reviews[day()]||0)+1;save();back=false;show()};show()}
-/* ---------- stats ---------- */
-const bars=rows=>{const m=Math.max(1,...rows.map(r=>r[1]));return rows.map(r=>`<div class="bar"><span>${esc(r[0])}</span><span class="pg"><i style="width:${100*r[1]/(r[2]||m)}%"></i></span><span>${r[1]}${r[2]?"/"+r[2]:""}</span></div>`).join("")};
-function stats(){const l=books(),n=v=>l.filter(b=>st(b.id).status==v).length,themes=[...new Set(l.map(b=>b.theme.split("/")[0]))];
-const months=[...Array(6)].map((_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+i);const k=day(d.getTime()).slice(0,7);return[k,S.log.filter(x=>x.d.startsWith(k)).length]});
-const days=[...Array(14)].map((_,i)=>{const k=day(Date.now()-(13-i)*864e5);return[k.slice(5),S.reviews[k]||0]});
-const act=new Set([...S.log.map(x=>x.d),...Object.keys(S.reviews)]);let streak=0;for(let t=Date.now();act.has(day(t))||(!streak&&act.has(day(t-864e5)));t-=864e5)if(act.has(day(t)))streak++;
-$("main").innerHTML=`<h1>Reading stats</h1><div class="grid">${[["Finished",n("read")],["In progress",n("reading")],["To read",n("unread")],["Chapters read",l.reduce((a,b)=>a+done(b),0)],["Day streak",streak],["Words of notes",l.reduce((a,b)=>a+(st(b.id).notes.match(/\S+/g)||[]).length,0)]].map(([t,v])=>`<div class="panel"><span class="stat">${v}</span><br>${t}</div>`).join("")}</div>
-<h2>Chapters by theme</h2>${bars(themes.map(t=>{const x=l.filter(b=>b.theme.startsWith(t));return[t,x.reduce((a,b)=>a+done(b),0),x.reduce((a,b)=>a+nParts(b),0)]}))}<h2>Chapters ticked per month</h2>${bars(months)}<h2>Flashcards reviewed, last 14 days</h2>${bars(days)}
-<h2>Each book</h2>${bars(l.map(b=>[b.title.slice(0,22),pct(b),100]))}`}
-/* ---------- settings ---------- */
-function settings(){$("main").innerHTML=`<h1>Settings</h1><div class="panel"><h2>Backup and sync</h2><p>Progress and notes are saved in this browser only. Export to move them to another device.</p><div class="row"><button id="be">Export backup</button><label class="btn">Import backup<input type="file" id="bi" accept=".json" hidden></label><button id="mdz">Export all notes (.zip of .md)</button></div></div>
-<div class="panel"><h2>Obsidian folder</h2>${window.showDirectoryPicker?`<p>Choose a folder inside your vault. Then use “Save to Obsidian” on each book.</p><button id="vc">Choose folder</button> <button id="va">Write all notes now</button> <span id="vm" aria-live="polite"></span>`:"<p>This browser cannot write into folders. Use the .md export and move the files into your vault.</p>"}</div>
-<div class="panel"><h2>Change password</h2><form id="cp" class="row"><input id="nu" placeholder="Username" required><input id="np" type="password" placeholder="New password (14+ characters)" minlength="14" required><button class="pri">Create new key.js</button></form><p>Replace <code>key.js</code> in your repository with the downloaded file.</p></div>
-<button id="lock">Lock</button>`;
-$("#be").onclick=()=>download("library-backup-"+day()+".json",new Blob([JSON.stringify(S)],{type:"application/json"}));
-$("#bi").onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!x.books||!Array.isArray(x.custom))throw 0;if(confirm("Replace current progress and notes with this backup?")){S=Object.assign({log:[],reviews:{}},x);save();location.hash="home"}}catch(x){alert("That file is not a library backup.")}};
-$("#mdz").onclick=async()=>{const z=new JSZip();books().forEach(b=>z.file(fname(b),mdFile(b)));download("notes.zip",await z.generateAsync({type:"blob"}))};
-$("#vc")&&($("#vc").onclick=async()=>{try{await setF("vault",await showDirectoryPicker({mode:"readwrite"}));$("#vm").textContent="Folder connected."}catch(e){}});
-$("#va")&&($("#va").onclick=async()=>{let n=0;for(const b of books())if(st(b.id).notes&&await toVault(b))n++;$("#vm").textContent=n+" files written."});
-$("#cp").onsubmit=async e=>{e.preventDefault();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),w=await kek($("#nu").value,$("#np").value,salt);const wrap=await crypto.subtle.encrypt({name:"AES-GCM",iv},w,RAW);download("key.js",new Blob([`window.KEY=${JSON.stringify({salt:b64(salt),iv:b64(iv),wrap:b64(wrap)})};\n`],{type:"text/javascript"}))};
-$("#lock").onclick=()=>{localStorage.removeItem("lib-k");sessionStorage.removeItem("lib-k");location.hash="";location.reload()}}
-function route(){if(!LIB)return;const[v,id]=location.hash.slice(1).split("/");if(v=="read")return read(id);if(v=="ebook")return ebook(id);close_();scrollTo(0,0);({book:()=>book(id),study,stats,settings}[v]||home)()}
-addEventListener("hashchange",route);
-(async()=>{const k=sessionStorage.getItem("lib-k")||localStorage.getItem("lib-k");if(k)try{await open_(un(k))}catch(e){}})();
-</script></body></html>
+<script src="vendor/jszip.min.js"></script>
+<script src="key.js"></script>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="reader.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

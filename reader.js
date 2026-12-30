@@ -1,6 +1,6 @@
 "use strict";
 (()=>{
-const TH={day:["#fffdf8","#24211c"],sepia:["#f4ecd8","#433422"],clay:["#ead9c6","#3d2b1f"],sage:["#e3e6d5","#2f3628"],night:["#141210","#bdb5a6"]};
+const TH={paper:["#f7f3e9","#2c2820"],light:["#ffffff","#1c1c1e"],sepia:["#f1e3c8","#4a3826"],dark:["#121212","#c9c5bd"]};
 const HL={ochre:"#e8c46a",terracotta:"#e59a7c",sage:"#aec58c",sky:"#9fc3cf"};
 const load=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
 const path=(base,rel)=>decodeURIComponent(new URL(rel,"http://x/"+base).pathname.slice(1));
@@ -34,10 +34,10 @@ async function epub(blob){
 }
 
 window.Reader=async function(root,file,s,title,back,save){
-  const cfg=Object.assign({theme:"sepia",size:19,line:1.6,margin:24,font:"serif",mode:"pages",bg:"#f5f1e8",fg:"#2e2a23",align:"justify",bright:100},JSON.parse(localStorage.getItem("lib-reader")||"{}"));
-  const isPdf=/\.pdf$/i.test(file.name);s.marks||=[];s.hl||=[];
+  const cfg=Object.assign({theme:"paper",size:19,line:1.6,margin:24,font:"serif",mode:"pages",bg:"#f5f1e8",fg:"#2e2a23",align:"justify",bright:100},window.Prefs.get());
+  const isPdf=/\.pdf$/i.test(file.name);s.marks||=[];s.hl||=[];s.quick||=[];s.del||={};if(cfg.theme!="custom"&&!TH[cfg.theme])cfg.theme="paper";
   root.innerHTML=`<div class="rd"><div class="rd-stage"></div><div class="rd-menu" hidden></div><div class="rd-zoom" hidden></div>
-  <div class="rd-top"><button data-a="back" aria-label="Back">←</button><span>${h(title)}</span><button data-a="toc" aria-label="Contents">☰</button><button data-a="mark" aria-label="Bookmark this page">🔖</button><button data-a="notes" aria-label="Highlights and notes">✎</button>${isPdf?"":'<button data-a="find" aria-label="Search">⌕</button>'}<button data-a="set" aria-label="Display settings">Aa</button></div>
+  <div class="rd-top"><button data-a="back" aria-label="Back">←</button><span>${h(title)}</span><button data-a="toc" aria-label="Contents">☰</button><button data-a="mark" aria-label="Bookmark this page">🔖</button><button data-a="notes" aria-label="Notes">✎</button><button data-a="quick" aria-label="Add a quick note here">＋</button>${isPdf?"":'<button data-a="find" aria-label="Search">⌕</button>'}<button data-a="set" aria-label="Display settings">Aa</button></div>
   <div class="rd-bot"><input type="range" min="0" max="1000" aria-label="Position"><small></small></div><div class="rd-sheet" hidden></div></div>`;
   const q=x=>root.querySelector(x),el=q(".rd"),stage=q(".rd-stage"),menu=q(".rd-menu"),lens=q(".rd-zoom"),sheet=q(".rd-sheet"),range=q("input[type=range]"),info=q(".rd-bot small");
   stage.innerHTML="<p class='rd-load'>Opening…</p>";
@@ -47,7 +47,7 @@ window.Reader=async function(root,file,s,title,back,save){
   const done=()=>{if(s.status=="unread")s.status="reading";s.opened=Date.now();save()};
   const colors=()=>TH[cfg.theme]||[cfg.bg,cfg.fg];
   const paint=()=>{const[b,c]=colors();el.style.setProperty("--pb",b);el.style.setProperty("--pf",c);stage.style.filter=`brightness(${cfg.bright}%)`};paint();
-  const keep=()=>localStorage.setItem("lib-reader",JSON.stringify(cfg));
+  const keep=()=>window.Prefs.set(cfg);
   /* ----- surlignage et notes ----- */
   function choose(target,isNew){ // palette : nouvelle sélection ou annotation existante
     menu.hidden=false;sheet.hidden=true;
@@ -57,10 +57,16 @@ window.Reader=async function(root,file,s,title,back,save){
     menu.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const m=b.dataset.m;
       if(m=="ul"){commit({type:"ul",color:target.color||"terracotta"});hideMenu()}
       else if(m=="copy"){navigator.clipboard?.writeText(target.q);hideMenu()}
-      else if(m=="del"){s.hl=s.hl.filter(x=>x!==target);save();paintHl();hideMenu()}
+      else if(m=="del"){s.del[target.id]=Date.now();s.hl=s.hl.filter(x=>x!==target);save();paintHl();hideMenu()}
       else if(m=="x"){clearSel();hideMenu()}
       else{menu.innerHTML=`<blockquote>${h(target.q.slice(0,160))}</blockquote><textarea aria-label="Note">${h(target.note||"")}</textarea><div><button data-ok>Save note</button></div>`;const t=menu.querySelector("textarea");t.focus();menu.querySelector("[data-ok]").onclick=()=>{commit({note:t.value.trim(),type:target.type||"hl",color:target.color||"ochre"});hideMenu()}}})}
-  function notes(){sheet.hidden=false;hideMenu();sheet.innerHTML=`<h3>Highlights and notes</h3>${s.hl.length?s.hl.map((a,i)=>`<button data-i="${i}" style="border-left:5px solid ${HL[a.color]}">${h(a.q.slice(0,140))}${a.note?`<br><em>✎ ${h(a.note)}</em>`:""}</button>`).join(""):"<p>Select text (long press on a phone) to highlight, underline or add a note.</p>"}`;
+  function quick(){sheet.hidden=true;menu.hidden=false;const loc=info.textContent,w=where();
+    menu.innerHTML=`<small>${h(loc)}</small><textarea aria-label="Quick note"></textarea><div><button data-ok>Save note</button><button data-x>Cancel</button></div>`;const t=menu.querySelector("textarea");t.focus();
+    menu.querySelector("[data-x]").onclick=hideMenu;menu.querySelector("[data-ok]").onclick=()=>{if(t.value.trim())s.quick.unshift({...w,id:Date.now().toString(36),t:t.value.trim(),loc,d:new Date().toISOString().slice(0,10)});save();hideMenu()}}
+  function notes(){sheet.hidden=false;hideMenu();
+    sheet.innerHTML=`<h3>Quick notes</h3>${s.quick.map((a,i)=>`<button data-q="${i}">${h(a.t)}<br><small>${h(a.loc)}</small></button><button data-d="${i}"><small>Delete note above</small></button>`).join("")||"<p>Use ＋ to note something about this page.</p>"}<h3>Highlights</h3>${s.hl.map((a,i)=>`<button data-i="${i}" style="border-left:5px solid ${HL[a.color]||"#999"}">${h(a.q.slice(0,140))}${a.note?`<br><em>✎ ${h(a.note)}</em>`:""}</button>`).join("")||"<p>Select text (long press on a phone) to highlight it.</p>"}`;
+    sheet.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{sheet.hidden=true;view(s.quick[b.dataset.q])});
+    sheet.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const a=s.quick.splice(b.dataset.d,1)[0];s.del[a.id]=Date.now();save();notes()});
     sheet.querySelectorAll("[data-i]").forEach(b=>b.onclick=async()=>{const a=s.hl[b.dataset.i];sheet.hidden=true;await view(isPdf?{p:a.p}:{c:a.c,at:a.s});choose(a,false)})}
   /* ----- gestes communs ----- */
   function gestures(node,sel,width,paged){let x0=null,y0=0,d0=0,d1=0,swiped=false,had=false;
@@ -124,7 +130,7 @@ window.Reader=async function(root,file,s,title,back,save){
       const pg=await pdf.getPage(n),base=pg.getViewport({scale:1}),scale=stage.clientWidth/base.width*zoom,dpr=Math.min(2.5,devicePixelRatio||1),vp=pg.getViewport({scale}),hi=pg.getViewport({scale:scale*dpr});
       const cv=document.createElement("canvas");cv.width=hi.width;cv.height=hi.height;cv.style.cssText=`width:${vp.width}px;height:${vp.height}px;display:block`;
       task?.cancel();task=pg.render({canvasContext:cv.getContext("2d"),viewport:hi});try{await task.promise}catch(e){return}
-      const[bg]=colors(),dark=cfg.theme=="night";cv.style.filter=dark?"invert(.9) hue-rotate(180deg)":"none";
+      const[bg]=colors(),dark=cfg.theme=="dark";cv.style.filter=dark?"invert(.9) hue-rotate(180deg)":"none";
       wrap=document.createElement("div");wrap.className="pg-wrap";wrap.style.cssText=`width:${vp.width}px;height:${vp.height}px`;
       const tint=document.createElement("div"),layer=document.createElement("div");tint.className="tint";tint.style.background=dark?"transparent":bg;layer.className="textLayer";layer.style.setProperty("--scale-factor",scale);
       wrap.append(cv,tint,layer);stage.replaceChildren(wrap);
@@ -160,9 +166,9 @@ window.Reader=async function(root,file,s,title,back,save){
     sheet.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{const[k,d]=b.dataset.n.split(":"),lim={line:[1.2,2.2],margin:[10,70]}[k];cfg[k]=Math.round(Math.max(lim[0],Math.min(lim[1],+cfg[k]+ +d))*10)/10;apply()});
     sheet.querySelectorAll("[data-z]").forEach(b=>b.onclick=async()=>{await zoomBy(+b.dataset.z);settings()})}
   el.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
-    if(a=="back"){document.removeEventListener("keydown",key);back()}else if(a=="notes")notes();else if(a=="set")!sheet.hidden&&sheet.querySelector("[data-br]")?sheet.hidden=true:settings();
+    if(a=="back"){document.removeEventListener("keydown",key);back()}else if(a=="notes")notes();else if(a=="quick")quick();else if(a=="set")!sheet.hidden&&sheet.querySelector("[data-br]")?sheet.hidden=true:settings();
     else if(a=="toc")list("Contents",toc,"This file has no table of contents.");
-    else if(a=="mark"){s.marks.unshift(where());save();list("Bookmarks",s.marks,"")}
+    else if(a=="mark"){s.marks.unshift({id:Date.now().toString(36),...where()});save();list("Bookmarks",s.marks,"")}
     else{sheet.hidden=false;sheet.innerHTML=`<h3>Search</h3><form><input placeholder="Word or phrase" required><button>Search</button></form>`;const fm=sheet.querySelector("form");fm.querySelector("input").focus();fm.onsubmit=async e=>{e.preventDefault();const t=fm.querySelector("input").value.toLowerCase();sheet.innerHTML="<p>Searching…</p>";list("Results",await find(t),"Nothing found.")}}});
   function key(e){if(!root.contains(el))return document.removeEventListener("keydown",key);if(e.target.tagName=="INPUT")return;if(["ArrowRight","PageDown"," "].includes(e.key))move(1);else if(["ArrowLeft","PageUp"].includes(e.key))move(-1)}
   document.addEventListener("keydown",key);

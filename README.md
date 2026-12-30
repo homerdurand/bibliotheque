@@ -1,10 +1,46 @@
 # My Library
 
-Upload the contents of this folder to a NEW repository, then enable GitHub Pages (Settings > Pages > main / root).
+Static, offline-first e-reader and study library. No server, no build step.
 
-Before uploading: open index.html on your computer, log in with the temporary password, go to Settings > Change password, and replace key.js with the downloaded file.
+## Deploy to GitHub Pages
+1. Copy every file (including the hidden `.nojekyll`) to the root of your repository.
+2. **Settings > Pages > Deploy from a branch > `main` / `(root)`**.
+3. Open `https://USERNAME.github.io/REPOSITORY/`. Unlock once while online so everything is cached.
 
-- Book summaries, notes and flashcards are encrypted. The app code is not.
-- Anyone can download the encrypted files and try to guess the password, so use a long passphrase.
-- Do not commit ebook files. Add them inside the app; they stay on your device.
-- Progress and notes are stored per browser. Use Settings > Export backup to move them.
+`data.js`, `key.js` and `pages/*.js` belong together. If your repository already has its own set, **keep yours** and copy only the other files, then run `node tools/make-sw.js`.
+
+## Install
+- **Android (Chrome):** menu ⋮ > *Install app* (or *Add to Home screen*).
+- **iPhone / iPad (Safari):** Share > *Add to Home Screen*. The installed app has its own storage: import your books and backup inside it.
+- **Laptop, Chrome or Edge:** install icon in the address bar, or *Settings > Install app*.
+- **Laptop, Safari (macOS Sonoma or later):** File > *Add to Dock*.
+
+Opening `index.html` directly from disk also works offline, but cannot be installed. To test the PWA locally: `python3 -m http.server`, then `http://localhost:8000`.
+
+## Password
+Change it in the app (**Settings**) or with Node 18+:
+
+```bash
+node tools/set-password.js
+```
+
+The plaintext password is never stored. It derives (PBKDF2-SHA-256, 600,000 rounds, random salt) a key that unlocks the AES-GCM content key. This is stronger than storing a SHA-256 hash: there is no hash to compare, and without the password the pages cannot be decrypted.
+
+**Limits.** GitHub Pages is static. This gate prevents casual access, but anyone can download the encrypted files and try passwords offline, so use a long passphrase. Real privacy needs a private, access-controlled host or an authenticated backend. A private repository alone does not make a Pages site private. Old commits keep old `key.js` files. "Remember this device" keeps a non-extractable key in the browser; **Lock** removes it, but does not erase your locally stored notes and book files.
+
+## Adding books and updating the cache
+- **An EPUB/PDF for yourself:** *Library > Import*. It stays on the device; nothing to deploy. Do not commit ebook files.
+- **A new study page in `pages/`:** `node tools/add-page.js page.html my-id "Title" "Author" "Theme/Subtheme"`. A hand-copied file in `pages/` is not enough: it must be encrypted and listed in `data.js`.
+- **After any change to any file:** `node tools/make-sw.js`. It rebuilds the file list and sets a new cache version from the contents. Commit `sw.js` too. Installed apps then show *A new version is ready*.
+
+## Notes, Obsidian and backups
+- **Per book:** book page > *Export .md*. **Everything:** *Notes > Export all* (zip).
+- Unzip into your Obsidian vault. Each file has `title`, `author`, `status`, `last_read` in its frontmatter. On phones, move the files with your file manager or the share sheet.
+- On desktop Chrome/Edge, *Settings > Obsidian folder* writes into the vault directly.
+- **JSON backup** (*Settings*): moves progress, notes, highlights and bookmarks between devices. Importing merges. Book files are not included.
+
+## Optional sync
+*Settings > Sync* takes an https URL that answers `GET` with the stored JSON (404 if none) and accepts `PUT`, with an optional bearer token. The server must allow CORS from your Pages address. Changes made offline are kept and sent when you are back online. For Supabase or another service, replace `pull()` and `push()` in `store.js` (`restAdapter`). Data is sent unencrypted apart from https, so use a private endpoint.
+
+## Offline limits
+Portraits loaded from Wikipedia and web fonts on the study pages need a connection; everything else works without one. `vendor/epub.min.js` is kept from the earlier version but is no longer used (`reader.js` does the rendering).
