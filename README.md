@@ -39,8 +39,20 @@ The plaintext password is never stored. It derives (PBKDF2-SHA-256, 600,000 roun
 - On desktop Chrome/Edge, *Settings > Obsidian folder* writes into the vault directly.
 - **JSON backup** (*Settings*): moves progress, notes, highlights and bookmarks between devices. Importing merges. Book files are not included.
 
-## Optional sync
-*Settings > Sync* takes an https URL that answers `GET` with the stored JSON (404 if none) and accepts `PUT`, with an optional bearer token. The server must allow CORS from your Pages address. Changes made offline are kept and sent when you are back online. For Supabase or another service, replace `pull()` and `push()` in `store.js` (`restAdapter`). Data is sent unencrypted apart from https, so use a private endpoint.
+## Sync between devices (private GitHub repository)
+Create it once:
+1. On GitHub, create a **new private** repository, for example `library-data`. Keep the app in its own repository.
+2. **Settings (your profile) > Developer settings > Personal access tokens > Fine-grained tokens > Generate.** Repository access: *only* `library-data`. Permissions: *Contents: Read and write*. Choose an expiry date and copy the token.
+3. On each device: app > **Settings > Sync between devices**. Enter `username/library-data`, the token and a device name, then *Save and update*.
+
+When you open the app online and something differs, it asks **Update?** On *Yes* it works in the background and keeps sending later changes until you close it.
+
+- Progress, position, notes, highlights, bookmarks, the catalog and book files are encrypted before upload. File names are internal ids.
+- On a conflict, the position from the device that read last wins. Notes and highlights from both are kept.
+- Files over 50 MB are not synced. The app refuses a public repository.
+- Git keeps history: deleting a book does not erase it from old commits, and the repository grows with each file.
+- **All devices must use the same `data.js`, `key.js` and `pages/`**, because they hold the encryption key.
+- If a device is lost, delete the token on GitHub.
 
 ## Offline limits
 Portraits loaded from Wikipedia and web fonts on the study pages need a connection; everything else works without one. `vendor/epub.min.js` is kept from the earlier version but is no longer used (`reader.js` does the rendering).
