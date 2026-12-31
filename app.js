@@ -27,7 +27,7 @@ async function start(key){
     for(const[id,b]of Object.entries(v.books))S.books[id]=Object.assign(S.books[id]||{},b);
     for(const id in v.removed)delete S.books[id];
     Object.assign(S,{custom:v.custom,log:v.log,reviews:v.reviews,files:v.files,removed:v.removed});KV.set("state",S);
-    if(!same&&$("#view").hidden&&!document.activeElement?.matches("input,textarea"))route()}});
+    if(!same&&!location.hash.startsWith("#work")&&$("#view").hidden&&!document.activeElement?.matches("input,textarea"))route()}});
   if(prefs.eink===undefined)prefs.eink=matchMedia("(update: slow)").matches;document.body.classList.toggle("eink",prefs.eink);
   setTimeout(askUpdate,600);
   route()}
@@ -85,7 +85,7 @@ function shelves(){const q=ui.q.toLowerCase(),list=books().filter(b=>TABS[ui.tab
 const current=()=>books().filter(TABS.reading[1]).sort((a,b)=>(st(b.id).posT||st(b.id).opened)-(st(a.id).posT||st(a.id).opened))[0];
 async function home(){const b=current(),f=b&&await Files.get(b.id),s=b&&st(b.id);
   $("main").innerHTML=`<div class="home">${b?`<a class="tile big" href="#${f?"ebook":"book"}/${esc(b.id)}"><small>Continue reading</small><span>${esc(b.title)}</span><small>${esc(b.author)} · ${pct(b)}%${s.dev?" · last on "+esc(s.dev):""}</small><span class="pg"><i style="width:${pct(b)}%"></i></span></a>`:`<a class="tile big" href="#library"><small>Continue reading</small><span>Nothing yet</span><small>Pick a book in the library</small></a>`}
-  <a class="tile" href="#library"><span>Library</span><small>${books().length} books</small></a><a class="tile" href="#notes"><span>Notes &amp; summaries</span><small>${books().filter(x=>hasNotes(st(x.id))).length} books with notes</small></a></div>
+  <a class="tile" href="#work"><span>Work</span><small>Tasks, projects and notes</small></a><a class="tile" href="#library"><span>Library</span><small>${books().length} books</small></a><a class="tile" href="#notes"><span>Notes &amp; summaries</span><small>${books().filter(x=>hasNotes(st(x.id))).length} books with notes</small></a></div>
   <p class="row"><button id="sy">Update now</button> <small>${esc(Sync.status)}</small></p>`;
   $("#sy").onclick=async()=>{if(!(await Sync.config()))return location.hash="settings";await runSync();home()}}
 function library(){$("main").innerHTML=`<h1>Library</h1><input class="search" id="q" type="search" placeholder="Search title, author or your notes" value="${esc(ui.q)}" aria-label="Search">
@@ -187,7 +187,8 @@ async function settings(){const c=(await Sync.config())||{};
     download("key.js",new Blob([`window.KEY=${JSON.stringify({salt:b64(salt),iv:b64(iv),wrap:b64(wrap)})};\n`],{type:"text/javascript"}))};
   if($("#ins"))$("#ins").onclick=()=>installEvent.prompt();$("#lk").onclick=lock}
 
-function route(){if(!LIB)return;const[v,id]=location.hash.slice(1).split("/");if(v=="read")return read(id);if(v=="ebook")return ebook(id,location.hash.split("/")[2]);close_();scrollTo(0,0);
+function route(){if(!LIB)return;const[v,id]=location.hash.slice(1).split("/");const m=$("main");m.classList.toggle("work",v=="work");if(v=="work"){close_();$$("header a").forEach(a=>a.toggleAttribute("aria-current",a.hash=="#work"));return Work.show(m,location.hash.slice(1).split("/").slice(1))}Work.leave();
+  if(v=="read")return read(id);if(v=="ebook")return ebook(id,location.hash.split("/")[2]);close_();scrollTo(0,0);
   $$("header a").forEach(a=>a.toggleAttribute("aria-current",a.hash=="#"+(v||"home")));({book:()=>book(id),notes:notesTab,study,stats,settings,library}[v]||home)()}
 addEventListener("hashchange",route);
 

@@ -12,17 +12,21 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<link rel="stylesheet" href="work.css">
 <title>My Library</title>
 </head>
 <body>
 <form id="login"><h1>My Library</h1><input id="u" placeholder="Username" autocomplete="username" required><input id="p" type="password" placeholder="Password" autocomplete="current-password" required><label class="ck"><input type="checkbox" id="rem"> Remember this device</label><button class="pri">Unlock</button><p id="err" role="alert"></p></form>
-<div id="app" hidden><header><b>My Library</b><a href="#home">Home</a><a href="#library">Library</a><a href="#notes">Notes</a><a href="#study">Flashcards</a><a href="#stats">Stats</a><a href="#settings">Settings</a></header><main></main></div>
+<div id="app" hidden><header><b>My Library</b><a href="#home">Home</a><a href="#work">Work</a><a href="#library">Library</a><a href="#notes">Notes</a><a href="#study">Flashcards</a><a href="#stats">Stats</a><a href="#settings">Settings</a></header><main></main></div>
 <div id="view" hidden></div>
 <script src="vendor/jszip.min.js"></script>
 <script src="key.js"></script>
 <script src="data.js"></script>
 <script src="store.js"></script>
 <script src="reader.js"></script>
+<script src="vendor/editor.min.js"></script>
+<script src="work.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -56,10 +56,12 @@ function github(repo,token){const root="https://api.github.com/repos/"+repo;
     async remove(p,sha){await req("/contents/"+p,{method:"DELETE",body:JSON.stringify({message:"library sync",sha})})}}}
 
 let busy=false,timer,hooks,version=0;
+const signature=top=>top.filter(f=>/\.enc$/.test(f.name)).map(f=>f.name+f.sha).sort().join();
 const config=async()=>{const c=await KV.get("gh");if(!c?.repo)return null;try{return{...c,token:td.decode(await unseal(hooks.key(),c.token))}}catch(e){return null}};
 const Sync={
   accepted:false,status:"Not set up",config,
-  init(h){hooks=h},
+  init(h){hooks=h;Sync.tools={seal,unseal,github,key:h.key}},
+  extras:[],
   async setup(repo,token,device){const api=github(repo,token),info=await api.info();
     if(!info.private)throw new Error("This repository is public. Use a private one.");
     await KV.set("gh",{repo,device,token:await seal(hooks.key(),te.encode(token))});await KV.del("sha");await KV.del("base");Sync.accepted=true},
@@ -67,7 +69,7 @@ const Sync={
   async queue(){version++;await KV.set("pending",true);if(!Sync.accepted)return;clearTimeout(timer);timer=setTimeout(()=>Sync.now(),8000)},
   // Faut-il proposer « Update ? » : changements locaux en attente ou état distant différent.
   async check(){const c=await config();if(!c||!navigator.onLine)return false;
-    try{const sha=(await github(c.repo,c.token).list("")).find(f=>f.name=="state.enc")?.sha||null;return !!(await KV.get("pending"))||sha!==((await KV.get("sha"))??null)}catch(e){Sync.status="Cannot reach GitHub: "+e.message;return false}},
+    try{const sig=signature(await github(c.repo,c.token).list(""));return !!(await KV.get("pending"))||sig!==((await KV.get("sha"))??"")}catch(e){Sync.status="Cannot reach GitHub: "+e.message;return false}},
   async now(report=()=>{}){
     const c=await config();if(!c)return Sync.status;if(!navigator.onLine)return Sync.status="Offline: changes are queued";
     if(busy)return Sync.status;busy=true;const skipped=[];
@@ -88,12 +90,13 @@ const Sync={
           else if(there.has(id)&&(!rec||(meta?.t||0)>t)){report("Downloading a book…");await Files.set(id,await unpack(key,await api.read("books/"+id)))}
         }
         const text=JSON.stringify(merged);
-        const sha=!remote||JSON.stringify(clean(remote))!==text?await api.write("state.enc",await seal(key,te.encode(text)),st?.sha):st.sha;
-        await KV.set("sha",sha);await KV.set("base",JSON.parse(text));
+        if(!remote||JSON.stringify(clean(remote))!==text)await api.write("state.enc",await seal(key,te.encode(text)),st?.sha);
+        for(const extra of Sync.extras)await extra(api,key,report,Sync.tools,top);
+        await KV.set("sha",signature(await api.list("")));await KV.set("base",JSON.parse(text));
         hooks.set(v==version?merged:merge(hooks.get(),merged,await KV.get("base")));
         if(v==version)await KV.set("pending",false);else Sync.queue();break}
       catch(e){if(!e.conflict||attempt>2)throw e} // un autre appareil a écrit entre-temps : on refusionne
-      Sync.status="Up to date · "+new Date().toLocaleTimeString()+(skipped.length?` · too large to sync: ${skipped.join(", ")}`:"")}
+      Sync.status="Up to date · "+new Date().toLocaleTimeString()+(window.Work?.pending?` · ${Work.pending} attachments left: press Update again in a while`:"")+(skipped.length?` · too large to sync: ${skipped.join(", ")}`:"")}
     catch(e){Sync.status="Update failed: "+e.message}
     finally{busy=false;report("")}
     return Sync.status}

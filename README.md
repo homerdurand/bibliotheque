@@ -54,5 +54,14 @@ When you open the app online and something differs, it asks **Update?** On *Yes*
 - **All devices must use the same `data.js`, `key.js` and `pages/`**, because they hold the encryption key.
 - If a device is lost, delete the token on GitHub.
 
+## Work (Markdown workspace)
+- **First use:** on one device, *Work > Vault > Import .zip* (or *Import folder*). Then sync; the other devices receive it. **Never commit your vault to the app repository.**
+- Live preview: Markdown symbols appear only on the line you are editing. `[[` suggests notes. Ctrl/Cmd-click follows a link on the current line.
+- Tasks use the Obsidian Tasks syntax (`#project/X`, `⏫ 🔼 🔽`, `📅`, `⏳`, `✅`). `tasks` blocks and milestone `dataview` tables work; other Obsidian plugins and `dataviewjs` scripts do not run.
+- *Vault > Export .zip* gets your files back for Obsidian.
+- Notes sync as one encrypted file; attachments upload 60 per update (GitHub limits the write rate) and download when first opened. Two edits to the same note are both kept, one as a "(conflict)" copy.
+- Data stored on a device is **not encrypted there**: Lock hides it but does not protect it from someone with access to the browser profile.
+- **Before storing work data**, replace the key if a weak password was ever published: `node tools/rotate-key.js`.
+
 ## Offline limits
 Portraits loaded from Wikipedia and web fonts on the study pages need a connection; everything else works without one. `vendor/epub.min.js` is kept from the earlier version but is no longer used (`reader.js` does the rendering).
