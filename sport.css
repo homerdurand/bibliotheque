@@ -1,0 +1,14 @@
+.sp{max-width:44rem;margin:auto}.sp-top{display:flex;align-items:center;gap:.8rem}.sp-top h1{margin:.2rem 0;font-weight:400}
+#sd{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--card);border-radius:10px;margin:.4rem 0}#sd[hidden]{display:none}#sd a{padding:.8rem 1rem;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+#sn{border-left:4px solid var(--a);padding:.4rem .8rem}.sub{color:var(--mut)}
+.nrc{margin:1.2rem 0}.nrc .km{display:block;font:italic 800 5rem/1 system-ui,sans-serif;letter-spacing:-.04em}.nrc span{color:var(--mut)}
+.start{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:6.5rem;border-radius:99px;background:var(--ink);color:var(--bg);border:0;font:800 1.25rem system-ui,sans-serif;text-transform:uppercase;text-decoration:none;margin:.8rem 0}.start small{font-weight:400;text-transform:none;font-size:.9rem}#app button.start{min-height:6.5rem}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:.8rem;margin:1rem 0}.nums b{display:block;font:italic 800 1.8rem system-ui,sans-serif}.nums span{color:var(--mut);font-size:.85rem}
+.act{display:flex;gap:.8rem;align-items:center;padding:.7rem 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}.act small{display:block;color:var(--mut)}
+.v{width:.7rem;height:.7rem;border-radius:50%;background:var(--line);flex:none}.v.green{background:#5c8a4a}.v.orange{background:#d08a2e}.v.red{background:#b0442f}b.green{color:#5c8a4a}b.orange{color:#b9751c}b.red{color:#b0442f}
+.pain{border:1px solid var(--a);border-radius:10px;padding:.7rem;margin:.6rem 0}.scale{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.4rem}#app .scale button{min-width:2.3rem;min-height:2.4rem;padding:.2rem}
+.wk>summary,.ses>summary{padding:.7rem 0;border-bottom:1px solid var(--line)}.sp summary small{display:block;font-weight:400;color:var(--mut)}.ses{margin-left:.6rem}
+.sp label{display:block;margin:.5rem 0}.sp form>label input,.sp form>label select{display:block;width:100%}.sp .row label{margin:0}
+.ex{border:0;border-top:1px solid var(--line);margin:0;padding:.6rem 0}.ex input{flex:1;min-width:0}.ex .sets input{flex:0 0 4.2rem}.ex>input{width:100%}
+.set{display:flex;justify-content:space-between;gap:.5rem;padding:.3rem 0;border-bottom:1px solid var(--line)}
+.chart{display:flex;gap:2px;align-items:flex-end;height:9rem;margin:.6rem 0 1.4rem}.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.chart i{display:block;width:70%;background:var(--a)}.chart small{font-size:.65rem}.chart span{font-size:.6rem;color:var(--mut);white-space:nowrap}
