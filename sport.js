@@ -11,7 +11,7 @@ const nice=d=>new Date(d+"T12:00").toLocaleDateString("en-GB",{weekday:"short",d
 const num=v=>v===""||v==null||isNaN(+String(v).replace(",","."))?null:+String(v).replace(",",".");
 const uid=p=>p+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 let api,root; // api = {S, save, files}
-const DB=()=>{const s=api.S().sport||={};s.runs||=[];s.lifts||=[];s.pain||={};s.removed||={};s.units||={dist:"km",weight:"kg",elev:"m"};s.setup||={start:"",race:"",raceName:"Race",bodyweight:80};return s};
+const DB=()=>{const s=api.S().sport||={};s.runs||=[];s.lifts||=[];s.pain||={};s.removed||={};s.mine||={};s.units||={dist:"km",weight:"kg",elev:"m"};s.setup||={start:"",race:"",raceName:"Race",bodyweight:80};return s};
 const save=()=>api.save();
 const runs=()=>DB().runs.filter(x=>!DB().removed[x.id]).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 const lifts=()=>DB().lifts.filter(x=>!DB().removed[x.id]).sort((a,b)=>b.date.localeCompare(a.date));
@@ -39,33 +39,22 @@ async function importFiles(files,quiet){const db=DB();let n=0;const known=new Se
         const p=plannedOn(r.date,"run");if(p&&r.type=="Run")r.plan=p.id;r.mod=Date.now();db.runs.push(r);n++;
         const t=Date.now();await Files.set(r.id,{name:f.name,blob:new Blob([await f.text()],{type:"application/xml"}),t});api.files(r.id,{t})}}catch(e){console.error(e);if(!quiet)alert(f.name+" could not be read.")}}
   if(n)save();return n}
-/* Dossier d'export de RunnerUp (si le navigateur le permet) : balayé à l'ouverture et au retour dans l'application. */
-async function scan(ask){if(!window.showDirectoryPicker)return null;const d=await KV.get("runnerup-dir");if(!d?.queryPermission)return null;
-  let p=await d.queryPermission({mode:"read"});if(p!="granted"&&ask)p=await d.requestPermission({mode:"read"});if(p!="granted")return null;
-  const known=new Set((await KV.get("runnerup-seen"))||[]),fresh=[];for await(const e of d.values()){if(e.kind!="file"||!/\.tcx$/i.test(e.name)||known.has(e.name))continue;fresh.push(await e.getFile())}
-  const n=await importFiles(fresh,true);await KV.set("runnerup-seen",[...known,...fresh.map(f=>f.name)]);return n}
-addEventListener("visibilitychange",async()=>{if(!document.hidden&&api){const n=await scan(false);if(n&&location.hash.startsWith("#sport")){show(location.hash.split("/").slice(1));note(n+" new activity imported. Add your knee score below.")}}});
-
 /* ---------- programme ---------- */
 const P=()=>DB().program;
 const startDate=()=>P()?.start||DB().setup.start||monday(day());
 const weekNo=d=>Math.floor((new Date(monday(d)+"T12:00")-new Date(monday(startDate())+"T12:00"))/6048e5)+1;
 const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const dateOf=(w,dn)=>addDays(monday(startDate()),(w-1)*7+Math.max(0,DAYS.indexOf(dn)));
-const session=id=>P()?.runSessions?.[id]?{id,kind:"run",...P().runSessions[id]}:P()?.strengthSessions?.[id]?{id,kind:"strength",...P().strengthSessions[id]}:null;
+const mine=()=>Object.entries(DB().mine).filter(([k])=>!DB().removed[k]);
+const session=id=>DB().mine[id]&&!DB().removed[id]?{id,kind:"run",...DB().mine[id]}:P()?.runSessions?.[id]?{id,kind:"run",...P().runSessions[id]}:P()?.strengthSessions?.[id]?{id,kind:"strength",...P().strengthSessions[id]}:null;
 const planned=()=>(P()?.weeks||[]).flatMap(w=>w.days.map(d=>({week:w.week,date:dateOf(w.week,d.day),...session(d.session)}))).filter(x=>x.id);
 const plannedOn=(d,kind)=>planned().find(x=>x.date==d&&x.kind==kind);
 const doneOn=x=>x.kind=="strength"?lifts().some(l=>l.date==x.date):runs().some(r=>r.date==x.date);
 const stepText=s=>s.kind=="repeat"?`${s.repeat} × ( ${s.steps.map(stepText).join(" + ")} )`:`${{warmup:"Warm-up",run:"Run",recover:"Recover",rest:"Rest",cooldown:"Cool-down"}[s.kind]||s.kind} ${s.min?s.min+"′":s.sec?s.sec+"″":s.km?dist(s.km*1000,2)+" "+U.dist():s.m?s.m+" m":"until lap button"}${s.pace?" @ "+s.pace.split("-").map(x=>{const[m,c]=x.split(":");return clock((+m*60+ +c)*KD()/1000)}).join("–")+"/"+U.dist():""}`;
 const describe=x=>x.kind=="run"?`<ol>${(x.steps||[]).map(s=>`<li>${h(stepText(s))}</li>`).join("")}</ol>`:`<table><tr><th>Exercise</th><th>Sets × reps</th><th>Load (${U.w()})</th><th>RPE</th></tr>${(x.exercises||[]).map(e=>`<tr><td>${h(e.name)}${e.note?`<br><small>${h(e.note)}</small>`:""}</td><td>${h(e.sets)} × ${h(e.reps)}</td><td>${e.load==null?"–":e.load===0?"bodyweight":kg(e.load)}</td><td>${h(e.rpe||"–")}</td></tr>`).join("")}</table>`;
-/* Format d'entraînement lu par RunnerUp (WorkoutSerializer). */
-function runnerupJSON(x){const out=[];let order=1,group=1;const put=(s,parent)=>{const o={stepOrder:order++,groupId:group,...(parent?{parentGroupId:parent}:{}),stepTypeKey:{warmup:"warmup",run:"interval",recover:"recovery",rest:"rest",cooldown:"cooldown"}[s.kind]||"interval",targetTypeKey:"no.target",targetValueUnitKey:"dimensionless"};
-    const t=(s.min||0)*60+(s.sec||0),m=s.m||(s.km||0)*1000;if(t)Object.assign(o,{endConditionTypeKey:"time",endConditionValue:t*1000,endConditionUnitKey:"ms"});else if(m)Object.assign(o,{endConditionTypeKey:"distance",endConditionValue:m*100,endConditionUnitKey:"centimeter"});else Object.assign(o,{endConditionTypeKey:"lap.button",endConditionUnitKey:"dimensionless"});
-    if(s.pace){const v=s.pace.split("-").map(x=>{const[a,b]=x.split(":");return 100/(+a*60+ +b)}).sort((a,b)=>a-b);Object.assign(o,{targetTypeKey:"pace.zone",targetValueOne:v[0],targetValueTwo:v[v.length-1],targetValueUnitKey:"centimetersPerMillisecond"})}out.push(o)};
-  for(const s of x.steps||[]){if(s.kind=="repeat"){group++;const g=group;out.push({stepOrder:order++,groupId:g,stepTypeKey:"repeat",endConditionTypeKey:"iterations",endConditionValue:s.repeat,endConditionUnitKey:"dimensionless"});s.steps.forEach(c=>put(c,g));group++}else put(s)}
-  return{"com.garmin.connect.workout.json.UserWorkoutJson":{workoutSteps:out}}}
 function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-const toRunnerUp=x=>{download((x.name||x.id).replace(/[^\w-]+/g,"_")+".json",JSON.stringify(runnerupJSON(x)),"application/vnd.garmin.workout+json");note("Workout file downloaded. Tap <b>Open</b> on the download and choose RunnerUp, then pick it under the Advanced tab.")};
+const startSession=x=>Recorder.start(x);
+const bindStart=()=>qq("[data-ru]").forEach(b=>b.onclick=()=>startSession(session(b.dataset.ru)));
 function loadProgram(text){const p=JSON.parse(text);if(p.format!="sport-program"||!Array.isArray(p.weeks)||!p.weeks.every(w=>Array.isArray(w.days)))throw new Error("Not a program file.");
   const bad=p.weeks.flatMap(w=>w.days).filter(d=>!p.runSessions?.[d.session]&&!p.strengthSessions?.[d.session]);if(bad.length)throw new Error("Unknown session: "+bad[0].session);
   const db=DB();db.program={...p,imported:Date.now()};if(p.start)db.setup.start=p.start;if(p.race?.date){db.setup.race=p.race.date;db.setup.raceName=p.race.name||"Race"}db.setMod=Date.now();save()}
@@ -90,7 +79,7 @@ function chart(rows,fmt=v=>v){const m=Math.max(1e-9,...rows.map(r=>r[1]||0));ret
 const wl=w=>w.slice(8)+"/"+w.slice(5,7);
 
 /* ---------- vues ---------- */
-const MENU=[["run","Running & cardio"],["runplan","Running program"],["sessions","Run sessions"],["lift","Strength"],["program","Global program"],["stats","Stats"],["log","Add activity"],["settings","Sport settings"],["","Sport overview"]];
+const MENU=[["run","Running & cardio"],["go","Start a run"],["runplan","Running program"],["sessions","Run sessions"],["lift","Strength"],["program","Global program"],["stats","Stats"],["log","Add activity"],["settings","Sport settings"],["","Sport overview"]];
 function frame(title,body){root.innerHTML=`<div class="sp"><div class="sp-top"><button id="sm" aria-label="Menu">☰</button><h1>${h(title)}</h1></div><nav id="sd" hidden>${MENU.map(([p,t])=>`<a href="#sport${p?"/"+p:""}">${t}</a>`).join("")}</nav><p id="sn" aria-live="polite" hidden></p>${body}</div>`;
   q("#sm").onclick=()=>q("#sd").hidden=!q("#sd").hidden;qq("#sd a").forEach(a=>a.onclick=()=>q("#sd").hidden=true)}
 const note=html=>{const n=q("#sn");if(n){n.innerHTML=html;n.hidden=false;n.scrollIntoView({block:"nearest"})}};
@@ -98,7 +87,7 @@ const planWeek=()=>{const w=weekNo(day()),last=Math.max(0,...(P()?.weeks||[]).ma
 const toRace=()=>{const r=DB().setup.race;if(!r)return"";const n=Math.round((new Date(r)-new Date(day()))/864e5);return n>=0?`${n} days to ${h(DB().setup.raceName)}`:""};
 const stat=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
 const activity=r=>`<a class="act" href="#sport/activity/${h(r.id)}"><span class="v ${verdict(r)}"></span><div><b>${nice(r.date)} · ${h(r.type)}</b><small>${dist(r.d,2)} ${U.dist()} · ${clock(r.s)} · ${pace(r.s,r.d)}/${U.dist()}${r.dplus?" · D+ "+elev(r.dplus)+" "+U.e():""}</small></div></a>`;
-function painPrompts(){const today=day(),need=runs().filter(r=>r.source=="runnerup"&&((r.painDuring==null&&r.date>=addDays(today,-7))||(r.painNext==null&&r.date<today&&r.date>=addDays(today,-7))));
+function painPrompts(){const today=day(),need=runs().filter(r=>(r.source=="runnerup"||r.source=="app")&&((r.painDuring==null&&r.date>=addDays(today,-7))||(r.painNext==null&&r.date<today&&r.date>=addDays(today,-7))));
   const morning=DB().pain[today]==null;
   return(morning?`<div class="pain"><b>Knee this morning?</b>${scale("m:"+today)}</div>`:"")+need.slice(0,3).map(r=>`<div class="pain">${r.painDuring==null?`<b>Knee during the ${nice(r.date)} session?</b>${scale("d:"+r.id)}`:`<b>Knee the morning after ${nice(r.date)}?</b>${scale("n:"+r.id)}`}</div>`).join("")}
 const scale=k=>`<div class="scale">${[...Array(11)].map((_,i)=>`<button data-pain="${h(k)}" data-v="${i}">${i}</button>`).join("")}</div>`;
@@ -109,25 +98,42 @@ function overview(){const w=monday(day()),r=inWeek(runs(),w),l=inWeek(lifts(),w)
   frame("Sport",`<p class="sub">${planWeek()}${toRace()?" · "+toRace():""}</p><div class="nums">${stat(dist(sum(r.filter(x=>x.type=="Run"),x=>x.d)),U.dist()+" run this week")}${stat(Math.round(sum(r,x=>x.s)/60),"cardio min")}${stat(sum(l,x=>x.sets.length),"lifting sets")}${stat(last?last[1].v+"/10":"–","knee, last morning")}</div>
   ${painPrompts()}<div class="home"><a class="tile big" href="#sport/run"><span>Running & cardio</span><small>${runs().length} activities</small></a><a class="tile" href="#sport/lift"><span>Weight lifting</span><small>${new Set(lifts().map(x=>x.date)).size} sessions</small></a><a class="tile" href="#sport/program"><span>Program</span><small>${planWeek()}</small></a><a class="tile" href="#sport/stats"><span>Stats</span><small>Trends and estimates</small></a><a class="tile" href="#sport/settings"><span>Settings</span><small>Units, RunnerUp, files</small></a></div>
   ${P()?"":'<p class="none">To begin, open Sport settings and import your training history and program files.</p>'}`);bindPain(overview)}
-async function runHome(){const w=monday(day()),r=inWeek(runs(),w),rr=r.filter(x=>x.type=="Run"),month=runs().filter(x=>x.type=="Run"&&x.date>=addDays(day(),-27));
+function runHome(){const w=monday(day()),r=inWeek(runs(),w),rr=r.filter(x=>x.type=="Run"),month=runs().filter(x=>x.type=="Run"&&x.date>=addDays(day(),-27));
   const next=planned().filter(x=>x.kind=="run"&&x.date>=day()&&!(x.date==day()&&doneOn(x))).sort((a,b)=>a.date.localeCompare(b.date))[0];
-  const dir=window.showDirectoryPicker&&await KV.get("runnerup-dir");
   frame("Run",`<div class="nrc"><span class="km">${dist(sum(rr,x=>x.d))}</span><span>${U.dist()} run this week · ${planWeek()}</span></div>
-  ${next?`<button class="start" id="go">${next.date==day()?(next.type=="Cross-training"?"Start today’s cardio":"Start today’s run"):"Next session · "+nice(next.date)}<small>${h(next.name)}</small></button><p class="sub"><a href="#sport/session/${h(next.id)}">See the session</a></p>`:'<a class="start" href="#sport/sessions">Choose a session</a>'}
+  ${next&&next.date==day()?`<button class="start" data-ru="${h(next.id)}">Start today’s run<small>${h(next.name)}</small></button>`:'<a class="start" href="#sport/go">Start a run</a>'}
+  <div class="row"><a class="btn pri" href="#sport/go">Quick run or session</a><a class="btn" href="#sport/log/cardio">+ Manual</a></div>${next&&next.date!=day()?`<p class="sub">Next in the plan: ${nice(next.date)} · <a href="#sport/session/${h(next.id)}">${h(next.name)}</a></p>`:""}
   <div class="nums">${stat(Math.round(sum(r,x=>x.s)/60),"cardio min")}${stat(pace(sum(month,x=>x.s),sum(month,x=>x.d)),"avg pace /"+U.dist()+", 4 wk")}${stat(rr.length,"runs this week")}</div>
-  ${painPrompts()}<div class="row"><button id="upd" class="pri">Update from RunnerUp</button><label class="btn">Choose files<input type="file" id="tcx" accept=".tcx" multiple hidden></label><a class="btn" href="#sport/log/cardio">+ Manual</a></div>
-  <h2>Recent</h2>${runs().slice(0,8).map(activity).join("")||'<p class="none">No activity yet.</p>'}`);
-  bindPain(runHome);if(next)q("#go").onclick=()=>toRunnerUp(next);
-  q("#tcx").onchange=async e=>{const n=await importFiles([...e.target.files]);await runHome();note(n+" new activity imported.")};
-  q("#upd").onclick=async()=>{if(!dir)return window.showDirectoryPicker?location.hash="sport/settings":q("#tcx").click();const n=await scan(true);await runHome();note(n==null?"Access to the folder was not granted.":n+" new activity imported.")}}
+  ${painPrompts()}<h2>Recent</h2>${runs().slice(0,8).map(activity).join("")||'<p class="none">No activity yet.</p>'}`);
+  bindPain(runHome);bindStart()}
 function programView(kind,title){const p=P();if(!p)return frame(title,'<p>No program yet. Import one in <a href="#sport/settings">Sport settings</a>.</p>');const now=weekNo(day());
   frame(title,`<p class="sub">${h(p.name)}${toRace()?" · "+toRace():""}</p>${p.notes?`<details><summary>Rules and notes</summary><p style="white-space:pre-line">${h(p.notes)}</p></details>`:""}${p.weeks.map(w=>{const items=w.days.map(d=>({date:dateOf(w.week,d.day),...session(d.session)})).filter(x=>!kind||x.kind==kind);
-    return`<details class="wk" ${w.week==now?"open":""}><summary>Week ${w.week} · ${nice(dateOf(w.week,"Mon"))}<small>${h(w.focus||"")}</small></summary>${items.map(x=>`<details class="ses"><summary>${nice(x.date)} · ${x.kind=="run"?"🏃":"🏋️"} ${h(x.name)}${doneOn(x)?" ✓":""}</summary>${describe(x)}${x.note?`<p><small>${h(x.note)}</small></p>`:""}<div class="row">${x.kind=="run"?`<button class="pri" data-ru="${h(x.id)}">Send to RunnerUp</button><a class="btn" href="#sport/session/${h(x.id)}">Details</a>`:`<a class="btn pri" href="#sport/log/strength/${h(x.id)}">Start and log</a>`}</div></details>`).join("")}</details>`}).join("")}`);
-  qq("[data-ru]").forEach(b=>b.onclick=()=>toRunnerUp(session(b.dataset.ru)))}
-function sessions(){const l=Object.keys(P()?.runSessions||{}).map(session);frame("Run sessions",l.map(x=>`<details class="ses"><summary>${h(x.name)}<small>${h(x.type||"")}</small></summary>${describe(x)}<div class="row"><button class="pri" data-ru="${h(x.id)}">Send to RunnerUp</button><a class="btn" href="#sport/session/${h(x.id)}">Details</a></div></details>`).join("")||'<p>Import a program in <a href="#sport/settings">Sport settings</a>.</p>');
-  qq("[data-ru]").forEach(b=>b.onclick=()=>toRunnerUp(session(b.dataset.ru)))}
-function sessionView(id){const x=session(id);if(!x||x.kind!="run")return sessions();const past=runs().filter(r=>r.plan==id);
-  frame(x.name,`<p class="sub">${h(x.type||"")}</p>${describe(x)}${x.note?`<p>${h(x.note)}</p>`:""}<button class="start" id="go">Send to RunnerUp<small>downloads the workout file</small></button><details><summary>If RunnerUp does not open it</summary><p>In RunnerUp, create an Advanced workout with the steps above.</p></details>${past.length?"<h2>Done before</h2>"+past.map(activity).join(""):""}`);q("#go").onclick=()=>toRunnerUp(x)}
+    return`<details class="wk" ${w.week==now?"open":""}><summary>Week ${w.week} · ${nice(dateOf(w.week,"Mon"))}<small>${h(w.focus||"")}</small></summary>${items.map(x=>`<details class="ses"><summary>${nice(x.date)} · ${x.kind=="run"?"🏃":"🏋️"} ${h(x.name)}${doneOn(x)?" ✓":""}</summary>${describe(x)}${x.note?`<p><small>${h(x.note)}</small></p>`:""}<div class="row">${x.kind=="run"?`<button class="pri" data-ru="${h(x.id)}">Start</button><a class="btn" href="#sport/session/${h(x.id)}">Details</a>`:`<a class="btn pri" href="#sport/log/strength/${h(x.id)}">Start and log</a>`}</div></details>`).join("")}</details>`}).join("")}`);
+  bindStart()}
+function sessions(){const l=[...mine().map(([k])=>session(k)),...Object.keys(P()?.runSessions||{}).map(session)];
+  frame("Run sessions",'<div class="row"><a class="btn pri" href="#sport/build">+ Build a session</a></div>'+(l.map(x=>`<details class="ses"><summary>${h(x.name)}<small>${h(x.type||"")}</small></summary>${describe(x)}<div class="row"><button class="pri" data-ru="${h(x.id)}">Start</button><a class="btn" href="#sport/session/${h(x.id)}">Details</a></div></details>`).join("")||'<p class="none">No session yet.</p>'));bindStart()}
+function sessionView(id){const x=session(id);if(!x||x.kind!="run")return sessions();const past=runs().filter(r=>r.plan==id),own=!!DB().mine[id];
+  frame(x.name,`<p class="sub">${h(x.type||"")}</p>${describe(x)}${x.note?`<p>${h(x.note)}</p>`:""}<button class="start" id="go">Start</button><div class="row"><a class="btn" href="#sport/build/${h(id)}">${own?"Edit":"Copy and edit"}</a>${own?'<button id="rm">Delete session</button>':""}</div>${past.length?"<h2>Done before</h2>"+past.map(activity).join(""):""}`);
+  q("#go").onclick=()=>startSession(x);if(own)q("#rm").onclick=()=>{if(confirm("Delete this session?")){DB().removed[id]=Date.now();delete DB().mine[id];save();location.hash="sport/sessions"}}}
+function goView(){const today=planned().filter(x=>x.kind=="run"&&x.date==day()),last=DB().setup.quick||{};
+  frame("Start a run",`${today.map(x=>`<button class="start" data-ru="${h(x.id)}">Today’s session<small>${h(x.name)}</small></button>`).join("")}
+  <h2>Quick run</h2><form id="f" class="row"><input name="min" inputmode="numeric" placeholder="Time (min)" value="${h(last.min||"")}"><input name="km" inputmode="decimal" placeholder="Distance (km)" value="${h(last.km||"")}"><input name="pace" placeholder="Pace /km, e.g. 5:40-6:00" value="${h(last.pace||"")}"><button class="start">Start quick run<small>all fields are optional</small></button></form>
+  <div class="row"><a class="btn" href="#sport/sessions">Choose a session</a><a class="btn" href="#sport/build">Build a session</a></div>`);bindStart();
+  q("#f").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),t={min:num(f.get("min")),km:num(f.get("km")),pace:f.get("pace").trim()};DB().setup.quick=t;DB().setMod=Date.now();save();
+    Recorder.start(t.pace?{name:"Quick run",steps:[{kind:"run",pace:t.pace}]}:null,t)}}
+/* Constructeur de séance : des blocs répétables, chacun avec ses étapes. */
+let draft;
+function buildView(id){if(!draft||draft.from!==(id||"")){const x=id&&session(id);draft={from:id||"",id:x&&DB().mine[id]?id:null,name:x?x.name:"",type:x?.type||"Custom",blocks:(x?.steps||[{kind:"warmup",min:10},{kind:"repeat",repeat:4,steps:[{kind:"run",min:4},{kind:"recover",min:2}]},{kind:"cooldown",min:5}]).map(s=>s.kind=="repeat"?{repeat:s.repeat,steps:s.steps.map(c=>({...c}))}:{repeat:1,steps:[{...s}]})}}
+  const amount=s=>s.min?[s.min,"min"]:s.sec?[s.sec,"sec"]:s.km?[s.km,"km"]:s.m?[s.m,"m"]:["","lap"];
+  const row=(s,i,j)=>{const[v,u]=amount(s);return`<div class="row step" data-b="${i}" data-s="${j}"><select data-f="kind">${["warmup","run","recover","rest","cooldown"].map(k=>`<option ${k==s.kind?"selected":""}>${k}</option>`).join("")}</select><input data-f="v" inputmode="decimal" value="${h(v)}" aria-label="Amount"><select data-f="u">${["min","sec","km","m","lap"].map(k=>`<option ${k==u?"selected":""}>${k}</option>`).join("")}</select><input data-f="pace" placeholder="pace (optional)" value="${h(s.pace||"")}"><button data-x aria-label="Remove step">✕</button></div>`};
+  frame("Build a session",`<label>Name<input id="nm" value="${h(draft.name)}" placeholder="e.g. 5 × 1 km"></label>${draft.blocks.map((b,i)=>`<fieldset class="ex"><label>Repeat <input class="rp" data-r="${i}" type="number" min="1" value="${b.repeat}"> ×</label>${b.steps.map((s,j)=>row(s,i,j)).join("")}<button data-add="${i}">+ step in this block</button></fieldset>`).join("")}<div class="row"><button id="nb">+ Block</button><button id="sv" class="pri">Save</button><button id="run">Save and start</button></div><p><small>Pace is min:sec per km, single (5:30) or a range (5:20-5:40). “lap” lasts until you press Next.</small></p>`);
+  const read=()=>{draft.name=q("#nm").value;qq(".rp").forEach(x=>draft.blocks[x.dataset.r].repeat=Math.max(1,parseInt(x.value)||1));qq(".step").forEach(r=>{const g=k=>r.querySelector(`[data-f=${k}]`).value.trim(),s={kind:g("kind")},v=num(g("v")),u=g("u");if(u!="lap"&&v)s[u]=v;if(g("pace"))s.pace=g("pace");draft.blocks[r.dataset.b].steps[r.dataset.s]=s})};
+  const again=f=>{read();f();buildView(id)};
+  qq("[data-add]").forEach(b=>b.onclick=()=>again(()=>draft.blocks[b.dataset.add].steps.push({kind:"run",min:1})));
+  qq("[data-x]").forEach(b=>b.onclick=()=>again(()=>{const r=b.closest(".step");draft.blocks[r.dataset.b].steps.splice(r.dataset.s,1);draft.blocks=draft.blocks.filter(x=>x.steps.length)}));
+  q("#nb").onclick=()=>again(()=>draft.blocks.push({repeat:1,steps:[{kind:"run",min:5}]}));
+  const store=()=>{read();if(!draft.name.trim()){note("Give the session a name.");return null}const key=draft.id||uid("my");DB().mine[key]={name:draft.name.trim(),type:draft.type,steps:draft.blocks.flatMap(b=>b.repeat>1?[{kind:"repeat",repeat:b.repeat,steps:b.steps}]:b.steps),mod:Date.now()};save();draft=null;return key};
+  q("#sv").onclick=()=>{const k=store();if(k)location.hash="sport/session/"+k};q("#run").onclick=()=>{const k=store();if(k){location.hash="sport/session/"+k;startSession(session(k))}}}
 function activityView(id){const r=runs().find(x=>x.id==id);if(!r)return runHome();const field=(k,l)=>`<label>${l}<input data-k="${k}" type="number" min="0" max="10" step="0.5" value="${r[k]??""}"></label>`;
   frame(nice(r.date)+" · "+r.type,`<div class="nrc"><span class="km">${dist(r.d,2)}</span><span>${U.dist()}</span></div><div class="nums">${stat(clock(r.s),"time")}${stat(pace(r.s,r.d),"/"+U.dist())}${stat(elev(r.dplus),"D+ "+U.e())}${r.hr?stat(r.hr,"avg HR"):""}${r.cad?stat(r.cad,"cadence"):""}</div>
   <h2>Knee</h2><div class="row">${field("painDuring","During (0–10)")}${field("painNext","Next morning")}${field("firstSymptom","First symptom (min)")}</div><p>Verdict: <b class="${verdict(r)}">${h(verdict(r)||"not rated")}</b></p><label>Note<textarea id="nt" style="min-height:5rem">${h(r.note||"")}</textarea></label>
@@ -161,19 +167,25 @@ function stats(){const W=weeks(8),r=runs(),since=addDays(day(),-13),recent=r.fil
   <h2>Estimated race times (flat road)</h2>${est?`<table>${est.map(e=>`<tr><td>${e.n}</td><td><b>${clock(e.lo)} – ${clock(e.hi)}</b></td><td><small>confidence: ${e.conf}</small></td></tr>`).join("")}</table><p><small>Rules of thumb (Riegel) from your runs of the last 6 weeks, slowed for short long runs and low volume. Not a trail estimate.</small></p>`:'<p class="none">Import a recent run of at least 2 km.</p>'}
   <h2>Knee, last 28 days</h2>${chart(pain,v=>String(Math.round(v*10)/10))}
   <h2>Lifting volume per week (${U.w()})</h2>${chart(W.map(w=>[wl(w),sum(inWeek(lifts(),w),vol)/KW()]),Math.round)}<h2>Lifting sets per week</h2>${chart(W.map(w=>[wl(w),sum(inWeek(lifts(),w),x=>x.sets.length)]))}`)}
-async function settings(){const db=DB(),u=db.units,dir=window.showDirectoryPicker&&await KV.get("runnerup-dir"),sel=(k,o)=>`<select data-u="${k}">${o.map(x=>`<option ${u[k]==x?"selected":""}>${x}</option>`).join("")}</select>`;
+function settings(){const db=DB(),u=db.units,v=Recorder.voiceCfg(),sel=(k,o)=>`<select data-u="${k}">${o.map(x=>`<option ${u[k]==x?"selected":""}>${x}</option>`).join("")}</select>`,chk=(k,l)=>`<label class="ck"><input type="checkbox" data-v="${k}" ${v[k]?"checked":""}> ${l}</label>`;
+  const voices=window.speechSynthesis?speechSynthesis.getVoices():[];
   frame("Sport settings",`<h2>Units</h2><div class="row"><label>Distance ${sel("dist",["km","mi"])}</label><label>Weight ${sel("weight",["kg","lb"])}</label><label>Elevation ${sel("elev",["m","ft"])}</label></div>
-  <h2>RunnerUp</h2>${window.showDirectoryPicker?`<p>Link the folder <b>Documents/RunnerUp</b>. New .tcx files are read when you open the app or come back to it.</p><div class="row"><button id="pick">${dir?"Change folder":"Link folder"}</button>${dir?`<button id="sc">Scan now</button><small>Linked: ${h(dir.name)}</small>`:""}</div>`:'<p>This browser cannot watch a folder. Use <b>Choose files</b> and select the .tcx files in Documents/RunnerUp.</p>'}<p><small>In RunnerUp, turn on automatic TCX export to files (Settings → Accounts → File).</small></p>
-  <h2>Training files</h2><div class="row"><label class="btn">Import program<input type="file" id="ip" accept=".json" hidden></label>${db.program?'<button id="ep">Export program</button>':""}<label class="btn">Import history<input type="file" id="ih" accept=".json" hidden></label></div><p><small>To change the program: export it, ask Claude to edit the file, and import the result.</small></p>
+  <h2>Voice guidance</h2>${window.speechSynthesis?"":'<p>This browser has no speech engine. Beeps still work.</p>'}${chk("on","Speak during runs")}${chk("steps","Announce each step")}${chk("paceAlert","Warn when off the target pace")}${chk("beeps","Beeps at step changes")}
+  <div class="row"><label>Every <input data-v="everyDist" inputmode="decimal" value="${v.everyDist}" style="width:4rem"> ${u.dist}</label><label>Every <input data-v="everyMin" inputmode="decimal" value="${v.everyMin}" style="width:4rem"> min</label></div><p><small>0 turns a reminder off.</small></p>
+  <label>Message<textarea data-v="message" style="min-height:5rem">${h(v.message)}</textarea></label><p><small>Available: {distance} {unit} {time} {avg} (average pace) {pace} (current pace). Step phrases are in English.</small></p>
+  <label>Voice<select data-v="voice"><option value="">System default</option>${voices.map(x=>`<option value="${h(x.name)}" ${v.voice==x.name?"selected":""}>${h(x.name)} (${h(x.lang)})</option>`).join("")}</select></label><label>Speed<input type="range" min="0.7" max="1.4" step="0.1" data-v="rate" value="${v.rate}"></label><button id="test">Test voice</button>
+  <h2>Training files</h2><div class="row"><label class="btn">Import program<input type="file" id="ip" accept=".json" hidden></label>${db.program?'<button id="ep">Export program</button>':""}<label class="btn">Import history<input type="file" id="ih" accept=".json" hidden></label><label class="btn">Import .tcx runs<input type="file" id="tcx" accept=".tcx" multiple hidden></label></div><p><small>To change the program: export it, ask Claude to edit the file, and import the result.</small></p>
   <h2>About you</h2><div class="row"><label>Bodyweight (${U.w()})<input id="bw" inputmode="decimal" value="${kg(db.setup.bodyweight)}"></label><label>Race date<input type="date" id="race" value="${h(db.setup.race)}"></label></div>`);
-  qq("[data-u]").forEach(s=>s.onchange=()=>{u[s.dataset.u]=s.value;db.setMod=Date.now();save();settings()});
+  qq("[data-u]").forEach(x=>x.onchange=()=>{u[x.dataset.u]=x.value;db.setMod=Date.now();save();settings()});
+  qq("[data-v]").forEach(x=>x.onchange=()=>{const k=x.dataset.v;db.setup.voice={...v,[k]:x.type=="checkbox"?x.checked:["message","voice"].includes(k)?x.value:num(x.value)||0};Object.assign(v,db.setup.voice);db.setMod=Date.now();save()});
+  q("#test").onclick=()=>Recorder.say(v.message.replace(/\{distance\}/,"2.50").replace(/\{unit\}/,"kilometres").replace(/\{time\}/,"14 minutes").replace(/\{(avg|pace)\}/g,"5 minutes 36 seconds"));
   q("#bw").onchange=e=>{db.setup.bodyweight=(num(e.target.value)||0)*KW();db.setMod=Date.now();save()};q("#race").onchange=e=>{db.setup.race=e.target.value;db.setMod=Date.now();save()};
-  if(q("#pick"))q("#pick").onclick=async()=>{try{const d=await showDirectoryPicker({mode:"read"});await KV.set("runnerup-dir",d);await KV.set("runnerup-seen",[]);const n=await scan(true);await settings();note(n+" activities imported.")}catch(e){}};
-  if(q("#sc"))q("#sc").onclick=async()=>{const n=await scan(true);note(n==null?"Access was not granted.":n+" new activity imported.")};
+  q("#tcx").onchange=async e=>{const n=await importFiles([...e.target.files]);note(n+" new activity imported.")};
   if(q("#ep"))q("#ep").onclick=()=>{const{imported,...p}=db.program;download("sport-program.json",JSON.stringify(p,null,1),"application/json")};
-  q("#ip").onchange=async e=>{try{loadProgram(await e.target.files[0].text());await settings();note("Program imported.")}catch(x){note(h(x.message))}};
-  q("#ih").onchange=async e=>{try{const n=loadHistory(await e.target.files[0].text());await settings();note(n+" entries imported.")}catch(x){note(h(x.message))}}}
+  q("#ip").onchange=async e=>{try{loadProgram(await e.target.files[0].text());settings();note("Program imported.")}catch(x){note(h(x.message))}};
+  q("#ih").onchange=async e=>{try{const n=loadHistory(await e.target.files[0].text());settings();note(n+" entries imported.")}catch(x){note(h(x.message))}}}
 async function show([page,a,b]){window.scrollTo(0,0);a=a&&decodeURIComponent(a);b=b&&decodeURIComponent(b);
-  await({run:runHome,runplan:()=>programView("run","Running program"),strengthplan:()=>programView("strength","Strength program"),program:()=>programView("","Global program"),sessions,session:()=>sessionView(a),activity:()=>activityView(a),lift:liftView,log:()=>logView(a,b),stats,settings}[page]||overview)()}
-window.Sport={init:async a=>{api=a;const n=await scan(false);if(n&&location.hash.startsWith("#sport"))show(location.hash.split("/").slice(1))},show:async(el,parts,a)=>{root=el;api=a;await show(parts);const n=await scan(false);if(n){await show(parts);note(n+" new activity imported.")}}};
+  await({run:runHome,runplan:()=>programView("run","Running program"),strengthplan:()=>programView("strength","Strength program"),program:()=>programView("","Global program"),sessions,session:()=>sessionView(a),go:goView,build:()=>buildView(a),activity:()=>activityView(a),lift:liftView,log:()=>logView(a,b),stats,settings}[page]||overview)()}
+const lib={DB,save,gain,efforts,clock,dist,pace,elev,U,KD,uid,day,api:()=>api};
+window.Sport={lib,init:a=>{api=a;setTimeout(()=>Recorder.recover(),300)},show:async(el,parts,a)=>{root=el;api=a;await show(parts)}};
 })();

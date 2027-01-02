@@ -65,10 +65,12 @@ When you open the app online and something differs, it asks **Update?** On *Yes*
 
 ## Sport
 - **First use** (one device, then sync): *Sport > Settings > Import history*, then *Import program*. Keep these files out of the app repository.
-- **RunnerUp:** enable TCX export to files in RunnerUp. Link `Documents/RunnerUp` in Sport settings if the browser allows it (logs are read when the app opens or regains focus; not while closed), otherwise use *Choose files*.
-- *Send to RunnerUp* downloads a workout file; open it with RunnerUp. A web page cannot start a chosen workout inside RunnerUp.
+- **Record a run:** *Sport > Start a run*: quick run (optional time, distance, pace), a program session, or one you build. Allow location access (needs https).
+- **Keep the screen on.** Phone browsers generally stop GPS when the screen is off or another app is in front. Use *Lock screen* in the app (touches are blocked except *Hold to stop*) instead of the power button. The app asks the device to stay awake; exclude the browser from aggressive battery saving.
+- Voice cues use the device's text-to-speech engine. Settings are in *Sport > Settings*.
+- Old RunnerUp logs can still be imported as .tcx. Recorded tracks are kept as GPX.
 - Values are stored in km, kg and m; units only change the display and inputs. D+ is smoothed from GPS altitude. Race estimates are rules of thumb.
-- Imported TCX files are kept (encrypted in sync) for later analysis.
+- Imported and recorded tracks are kept (encrypted in sync) for later analysis.
 
 ### Program file format (ask Claude to edit the exported file)
 ```json

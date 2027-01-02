@@ -18,7 +18,8 @@ const union=(a=[],b=[],del={})=>{const m=new Map();for(const x of [...b,...a])m.
 function mergeSport(a,b){const removed={...b.removed,...a.removed},list=k=>{const m=new Map();for(const x of[...(b[k]||[]),...(a[k]||[])]){const o=m.get(x.id);if(!o||(x.mod||0)>=(o.mod||0))m.set(x.id,x)}return[...m.values()].filter(x=>!removed[x.id])};
   const pain={...b.pain};for(const[d,v]of Object.entries(a.pain||{}))if(!pain[d]||v.mod>=pain[d].mod)pain[d]=v;
   const set=(a.setMod||0)>=(b.setMod||0)?a:b,prog=(a.program?.imported||0)>=(b.program?.imported||0)?a.program:b.program;
-  return{removed,runs:list("runs"),lifts:list("lifts"),pain,units:set.units,setup:set.setup,setMod:set.setMod||0,...(prog?{program:prog}:{})}}
+  const mine={...b.mine};for(const[k,v]of Object.entries(a.mine||{}))if(!mine[k]||v.mod>=mine[k].mod)mine[k]=v;for(const k in removed)delete mine[k];
+  return{removed,mine,runs:list("runs"),lifts:list("lifts"),pain,units:set.units,setup:set.setup,setMod:set.setMod||0,...(prog?{program:prog}:{})}}
 /* Fusion : le plus récent gagne pour les champs simples ; notes, surlignages et signets s'additionnent.
    `base` est le dernier état synchronisé, pour ne pas dupliquer un texte simplement modifié. */
 function merge(local,remote,base){
